@@ -1,0 +1,214 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "46d2f3cf092f931b948880295ef4274c",
+    "entities": [
+      {
+        "tableName": "indexed_photos",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaStoreId` INTEGER NOT NULL, `contentUri` TEXT NOT NULL, `displayName` TEXT NOT NULL, `bucketName` TEXT NOT NULL, `isScreenshot` INTEGER NOT NULL, `dateTakenMillis` INTEGER NOT NULL, `ocrText` TEXT NOT NULL, `category` TEXT NOT NULL, `summary` TEXT NOT NULL, `tagsJoined` TEXT NOT NULL, `merchant` TEXT, `orderNumber` TEXT, `extractedPrice` TEXT, `garmentType` TEXT, `garmentColor` TEXT, `garmentStyle` TEXT, `inferenceSource` TEXT NOT NULL, `indexedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`mediaStoreId`))",
+        "fields": [
+          {
+            "fieldPath": "mediaStoreId",
+            "columnName": "mediaStoreId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentUri",
+            "columnName": "contentUri",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bucketName",
+            "columnName": "bucketName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isScreenshot",
+            "columnName": "isScreenshot",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dateTakenMillis",
+            "columnName": "dateTakenMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ocrText",
+            "columnName": "ocrText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "summary",
+            "columnName": "summary",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tagsJoined",
+            "columnName": "tagsJoined",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "merchant",
+            "columnName": "merchant",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "orderNumber",
+            "columnName": "orderNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "extractedPrice",
+            "columnName": "extractedPrice",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "garmentType",
+            "columnName": "garmentType",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "garmentColor",
+            "columnName": "garmentColor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "garmentStyle",
+            "columnName": "garmentStyle",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "inferenceSource",
+            "columnName": "inferenceSource",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "indexedAtMillis",
+            "columnName": "indexedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "mediaStoreId"
+          ]
+        }
+      },
+      {
+        "tableName": "indexed_photos_fts",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`displayName` TEXT NOT NULL, `ocrText` TEXT NOT NULL, `category` TEXT NOT NULL, `summary` TEXT NOT NULL, `tagsJoined` TEXT NOT NULL, `merchant` TEXT, `orderNumber` TEXT, `extractedPrice` TEXT, `garmentType` TEXT, `garmentColor` TEXT, `garmentStyle` TEXT, content=`indexed_photos`)",
+        "fields": [
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ocrText",
+            "columnName": "ocrText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "summary",
+            "columnName": "summary",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tagsJoined",
+            "columnName": "tagsJoined",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "merchant",
+            "columnName": "merchant",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "orderNumber",
+            "columnName": "orderNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "extractedPrice",
+            "columnName": "extractedPrice",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "garmentType",
+            "columnName": "garmentType",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "garmentColor",
+            "columnName": "garmentColor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "garmentStyle",
+            "columnName": "garmentStyle",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": []
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "simple",
+          "tokenizerArgs": [],
+          "contentTable": "indexed_photos",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_indexed_photos_fts_BEFORE_UPDATE BEFORE UPDATE ON `indexed_photos` BEGIN DELETE FROM `indexed_photos_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_indexed_photos_fts_BEFORE_DELETE BEFORE DELETE ON `indexed_photos` BEGIN DELETE FROM `indexed_photos_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_indexed_photos_fts_AFTER_UPDATE AFTER UPDATE ON `indexed_photos` BEGIN INSERT INTO `indexed_photos_fts`(`docid`, `displayName`, `ocrText`, `category`, `summary`, `tagsJoined`, `merchant`, `orderNumber`, `extractedPrice`, `garmentType`, `garmentColor`, `garmentStyle`) VALUES (NEW.`rowid`, NEW.`displayName`, NEW.`ocrText`, NEW.`category`, NEW.`summary`, NEW.`tagsJoined`, NEW.`merchant`, NEW.`orderNumber`, NEW.`extractedPrice`, NEW.`garmentType`, NEW.`garmentColor`, NEW.`garmentStyle`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_indexed_photos_fts_AFTER_INSERT AFTER INSERT ON `indexed_photos` BEGIN INSERT INTO `indexed_photos_fts`(`docid`, `displayName`, `ocrText`, `category`, `summary`, `tagsJoined`, `merchant`, `orderNumber`, `extractedPrice`, `garmentType`, `garmentColor`, `garmentStyle`) VALUES (NEW.`rowid`, NEW.`displayName`, NEW.`ocrText`, NEW.`category`, NEW.`summary`, NEW.`tagsJoined`, NEW.`merchant`, NEW.`orderNumber`, NEW.`extractedPrice`, NEW.`garmentType`, NEW.`garmentColor`, NEW.`garmentStyle`); END"
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '46d2f3cf092f931b948880295ef4274c')"
+    ]
+  }
+}

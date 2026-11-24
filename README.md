@@ -1,0 +1,64 @@
+# Recall — Private On-Device Visual Memory Assistant
+
+> Built for **#BuildHybridAI 2026** (Firebase Hybrid AI Hackathon — Best Android App Track).
+
+**Recall** turns a chaotic Android camera roll and screenshot folder into a private, searchable visual memory powered by **Firebase AI Logic (Hybrid Inference SDK)** and **on-device ML Kit OCR**—running locally on **Gemini Nano** whenever available, seamlessly falling back to **Cloud Gemini**, and escalating to **Cloud Studio** only for heavy multi-image Virtual Try-On.
+
+---
+
+## Core Capabilities
+
+| Pillar | What It Does | Hybrid AI Routing |
+|---|---|---|
+| **1. Smart Local Indexer** | Scans the last 30 days of Camera + Screenshots on first launch and listens for new images (`ContentObserver` + `WorkManager`). Extracts text locally via **ML Kit OCR**, then structures metadata via Firebase AI Logic into **Room + FTS4**. | `PREFER_ON_DEVICE` (Gemini Nano → `gemini-3.5-flash-lite`) |
+| **2. Recall (Search & Q&A)** | Sub-10ms local FTS4 search + conversational Q&A over medical prescriptions, order confirmations, price-tracking screenshots, and receipts—showing transparent `InferenceSource` badges. | `PREFER_ON_DEVICE` (Gemini Nano → `gemini-3.5-flash-lite`) |
+| **3. Snap & Match + Virtual Try-On** | Snap a garment in a store (or pick from gallery on emulator) → extract garment attributes → compare side-by-side against your indexed wardrobe → tap **"Try it on me"** to generate a try-on preview with your saved "Me" photo. | Match: `PREFER_ON_DEVICE` · Try-On: `ONLY_IN_CLOUD` (`gemini-nano-banana-2.1`, `ResponseModality.IMAGE`) |
+| **4. Vault & Stale Cleanup** | Browse indexed memories by category, clean up stale order/price screenshots (`>30d` / `>7d` / Demo mode), manage your Try-On reference photo, and inspect live **Hybrid AI Telemetry**. | On-Device + Cloud Telemetry |
+
+---
+
+## Hybrid Architecture
+
+```mermaid
+flowchart LR
+    A["MediaStore (30d + Live Observer)"] --> B["ML Kit OCR (100% Local)"]
+    B --> C["Firebase AI Logic (PREFER_ON_DEVICE)"]
+    C -->|"Pixel / AICore"| D["Gemini Nano (On-Device)"]
+    C -->|"Emulator / Fallback"| E["gemini-3.5-flash-lite (Cloud)"]
+    D --> F["Room + FTS4 Local Index"]
+    E --> F
+    F --> G["Recall Search & Q&A"]
+    F --> H["Snap & Wardrobe Match"]
+    H -->|"Try it on me"| I["Firebase AI Logic (ONLY_IN_CLOUD · gemini-nano-banana-2.1)"]
+```
+
+---
+
+## Setup & Build
+
+### Prerequisites
+- Android Studio (JDK 21/25 JBR) & Android SDK 36
+- Firebase project with **Firebase AI Logic (Gemini Developer API)** provisioned:
+  ```bash
+  npx -y firebase-tools@latest init ailogic
+  ```
+
+### Steps
+1. Register Android app `com.recall.app` in Firebase Console and place `google-services.json` in `app/google-services.json`. *(Debug builds also compile without `google-services.json` in local-OCR fallback mode.)*
+2. *(Optional for App Check on Emulator)* Add your Firebase App Check debug token to gitignored `local.properties`:
+   ```properties
+   APP_CHECK_DEBUG_TOKEN=<your-debug-token>
+   ```
+3. Build & test:
+   ```bash
+   ./gradlew :app:assembleDebug :app:testDebugUnitTest
+   ```
+4. *(Optional Emulator Demo Data)* Seed realistic demo images (prescription, order confirmation, product price watch, and wardrobe tops) onto a running emulator:
+   ```powershell
+   .\scripts\seed_emulator_demo.ps1
+   ```
+
+---
+
+## License
+MIT — see [LICENSE](LICENSE).

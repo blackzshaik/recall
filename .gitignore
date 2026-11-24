@@ -1,0 +1,44 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+release/
+
+# Gradle files
+.gradle/
+build/
+app/build/
+
+# Local configuration file (sdk path, secrets, App Check debug token)
+local.properties
+
+# Firebase config & local CLI cache (user-supplied, never commit secrets)
+google-services.json
+**/google-services.json
+.firebase/
+firebase-debug*.log
+.firebaserc
+
+# IDE & local tooling
+.compositor/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+captures/
+.externalNativeBuild
+.cxx
+*.jks
+*.keystore
