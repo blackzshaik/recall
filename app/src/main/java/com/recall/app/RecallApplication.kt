@@ -29,6 +29,7 @@ class RecallApplication : Application() {
                 return
             }
             if (BuildConfig.DEBUG) {
+                seedAppCheckDebugSecretIfConfigured(app)
                 Firebase.appCheck.installAppCheckProviderFactory(
                     DebugAppCheckProviderFactory.getInstance()
                 )
@@ -39,6 +40,24 @@ class RecallApplication : Application() {
             }
         }.onFailure { err ->
             Log.w(TAG, "Firebase/AppCheck init skipped: ${err.message}")
+        }
+    }
+
+    private fun seedAppCheckDebugSecretIfConfigured(app: FirebaseApp) {
+        val secret = runCatching {
+            val appInfo = packageManager.getApplicationInfo(
+                packageName,
+                android.content.pm.PackageManager.GET_META_DATA
+            )
+            appInfo.metaData?.getString("firebase_app_check_debug_secret")?.trim().orEmpty()
+        }.getOrDefault("")
+
+        if (secret.isNotBlank()) {
+            val prefsName = "com.google.firebase.appcheck.debug.store.${app.persistenceKey}"
+            getSharedPreferences(prefsName, MODE_PRIVATE)
+                .edit()
+                .putString("com.google.firebase.appcheck.debug.DEBUG_SECRET", secret)
+                .apply()
         }
     }
 
