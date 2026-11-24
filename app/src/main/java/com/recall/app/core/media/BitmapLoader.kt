@@ -27,9 +27,10 @@ object BitmapLoader {
             val boundsOptions = BitmapFactory.Options().apply {
                 inJustDecodeBounds = true
             }
-            resolver.openInputStream(uri)?.use { stream ->
+            val boundsStream = resolver.openInputStream(uri) ?: return@withContext null
+            boundsStream.use { stream ->
                 BitmapFactory.decodeStream(stream, null, boundsOptions)
-            } ?: return@withContext null
+            }
 
             val srcWidth = boundsOptions.outWidth
             val srcHeight = boundsOptions.outHeight

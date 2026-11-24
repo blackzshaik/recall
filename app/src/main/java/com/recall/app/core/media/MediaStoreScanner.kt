@@ -45,7 +45,7 @@ object MediaStoreScanner {
         }.toTypedArray()
 
         val selection = if (daysBack > 0) {
-            "${MediaStore.Images.Media.DATE_ADDED} >= ? OR ${MediaStore.Images.Media.DATE_TAKEN} >= ?"
+            "(${MediaStore.Images.Media.DATE_ADDED} >= ? OR ${MediaStore.Images.Media.DATE_TAKEN} >= ?)"
         } else {
             null
         }
@@ -124,6 +124,7 @@ object MediaStoreScanner {
             return@withContext emptyList()
         }
 
+        Log.i(TAG, "scanRecentImages(daysBack=$daysBack) found ${results.size} images (cutoffSec=$cutoffSeconds)")
         results
     }
 

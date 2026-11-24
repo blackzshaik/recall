@@ -51,6 +51,7 @@ class PhotoIndexer(
                 val existingIds = photoRepository.getIndexedIds()
                 scanned.filter { it.mediaStoreId !in existingIds }
             }
+            Log.i(TAG, "Scanned=${scanned.size}, toIndex=${toIndex.size} (forceRescan=$forceRescan)")
 
             _progress.value = IndexingProgress(
                 isRunning = true,
