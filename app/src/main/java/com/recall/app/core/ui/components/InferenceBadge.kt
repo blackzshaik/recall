@@ -1,5 +1,6 @@
 package com.recall.app.core.ui.components
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -18,17 +19,42 @@ fun InferenceBadge(
     modifier: Modifier = Modifier,
     latencyMs: Long? = null
 ) {
+    val isDark = isSystemInDarkTheme()
+
     val (container, content) = when (source) {
-        InferenceSource.ON_DEVICE_NANO -> Color(0xFF0D3B2E) to Color(0xFF5EEAD4)
-        InferenceSource.CLOUD_FALLBACK -> Color(0xFF1E293B) to Color(0xFF93C5FD)
-        InferenceSource.CLOUD_STUDIO -> Color(0xFF2E1065) to Color(0xFFD8B4FE)
-        InferenceSource.LOCAL_OCR_ONLY -> Color(0xFF3B2F1E) to Color(0xFFFCD34D)
+        InferenceSource.ON_DEVICE_NANO -> if (isDark) {
+            Color(0xFF17362B) to Color(0xFF6EE7B7)
+        } else {
+            Color(0xFFE3F1EC) to Color(0xFF1E473B)
+        }
+        InferenceSource.CLOUD_FALLBACK -> if (isDark) {
+            Color(0xFF232830) to Color(0xFFCBD5E1)
+        } else {
+            Color(0xFFECEFF3) to Color(0xFF334155)
+        }
+        InferenceSource.CLOUD_STUDIO -> if (isDark) {
+            Color(0xFF3F2319) to Color(0xFFF59E7A)
+        } else {
+            Color(0xFFF8E5DD) to Color(0xFF8C3B22)
+        }
+        InferenceSource.LOCAL_OCR_ONLY -> if (isDark) {
+            Color(0xFF2E2A22) to Color(0xFFE7D3A7)
+        } else {
+            Color(0xFFF3EEE3) to Color(0xFF5C4B2C)
+        }
+    }
+
+    val consumerLabel = when (source) {
+        InferenceSource.ON_DEVICE_NANO -> "🔒 Private"
+        InferenceSource.CLOUD_FALLBACK -> "☁️ Cloud"
+        InferenceSource.CLOUD_STUDIO -> "✨ Cloud Studio"
+        InferenceSource.LOCAL_OCR_ONLY -> "📱 On-Device"
     }
 
     val label = if (latencyMs != null && latencyMs > 0) {
-        "${source.badgeLabel} · ${latencyMs}ms"
+        "$consumerLabel · ${latencyMs}ms"
     } else {
-        source.badgeLabel
+        consumerLabel
     }
 
     Surface(
@@ -40,8 +66,8 @@ fun InferenceBadge(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
         )
     }
 }

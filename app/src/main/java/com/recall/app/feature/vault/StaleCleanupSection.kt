@@ -23,7 +23,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,9 +43,9 @@ import com.recall.app.core.model.IndexedPhoto
 import java.util.concurrent.TimeUnit
 
 private val STALE_THRESHOLDS = listOf(
-    30 to "> 30d",
-    7 to "> 7d",
-    0 to "All (Demo)"
+    30 to "30d+",
+    7 to "7d+",
+    0 to "All"
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -66,13 +65,13 @@ fun StaleCleanupSection(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+            color = MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
@@ -93,17 +92,17 @@ fun StaleCleanupSection(
                     Icon(
                         imageVector = Icons.Rounded.AutoDelete,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(22.dp)
                     )
                     Column {
                         Text(
-                            text = "Stale Screenshots Cleanup",
+                            text = "Tidy Old Screenshots",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Old order & price-tracking screenshots",
+                            text = "Clear out old order & shopping screenshots",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -122,31 +121,50 @@ fun StaleCleanupSection(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            // Subtle compact threshold selector row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Text(
+                    text = "Older than:",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 STALE_THRESHOLDS.forEach { (days, label) ->
-                    FilterChip(
-                        selected = staleDaysThreshold == days,
+                    val selected = staleDaysThreshold == days
+                    Surface(
                         onClick = { onSelectThreshold(days) },
-                        label = {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium
-                            )
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                        },
+                        contentColor = if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         }
-                    )
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             if (staleScreenshots.isEmpty()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                 ) {
                     Row(
                         modifier = Modifier
@@ -158,20 +176,20 @@ fun StaleCleanupSection(
                         Icon(
                             imageVector = Icons.Rounded.CheckCircleOutline,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
                         )
                         Column {
                             Text(
-                                text = "Vault is clean",
+                                text = "All tidy!",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = if (staleDaysThreshold > 0) {
-                                    "No order or price screenshots older than ${staleDaysThreshold}d. Switch to All (Demo) to inspect all."
+                                    "No shopping screenshots older than ${staleDaysThreshold}d. Tap \"All\" to review everything."
                                 } else {
-                                    "No order or price-tracking screenshots indexed yet."
+                                    "No order or price screenshots found yet."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -222,7 +240,7 @@ fun StaleCleanupSection(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Clean Up Selected (${selectedPhotos.size})",
+                        text = "Remove Selected (${selectedPhotos.size})",
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -249,9 +267,9 @@ private fun StaleScreenshotRow(
             .clickable(onClick = onToggle),
         shape = RoundedCornerShape(14.dp),
         color = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
         } else {
-            MaterialTheme.colorScheme.surface
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
         },
         border = if (isSelected) {
             BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
@@ -340,7 +358,7 @@ private fun StaleScreenshotRow(
 private fun MetadataMiniChip(text: String) {
     Surface(
         shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant
+        color = MaterialTheme.colorScheme.surface
     ) {
         Text(
             text = text,

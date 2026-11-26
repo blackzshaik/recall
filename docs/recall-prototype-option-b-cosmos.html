@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recall — Option B: Cosmos / MyMind Visual Wall</title>
+  <style>
+    :root {
+      --app-bg: #FFFFFF;
+      --surface: #F7F7F5;
+      --surface-elev: #FFFFFF;
+      --ink: #0F0F10;
+      --ink-2: #55555A;
+      --ink-3: #8E8E93;
+      --glass: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(15, 15, 16, 0.08);
+      --accent: #111113;
+      --accent-ink: #FFFFFF;
+      --cloud: #6D28D9;
+      --cloud-soft: #F3E8FF;
+      --ok: #0F766E;
+      --ok-soft: #CCFBF1;
+    }
+    .dark-phone {
+      --app-bg: #0A0A0C;
+      --surface: #16161A;
+      --surface-elev: #1E1E24;
+      --ink: #FAFAFA;
+      --ink-2: #A1A1AA;
+      --ink-3: #71717A;
+      --glass: rgba(24, 24, 29, 0.76);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --accent: #FAFAFA;
+      --accent-ink: #0A0A0C;
+      --cloud: #C4B5FD;
+      --cloud-soft: rgba(196, 181, 253, 0.15);
+      --ok: #5EEAD4;
+      --ok-soft: rgba(94, 234, 212, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+    body {
+      background: radial-gradient(circle at 80% 15%, #1d1a2e 0%, #090a0d 65%);
+      color: #f3f4f6;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 28px; gap: 36px; flex-wrap: wrap;
+    }
+
+    .guide {
+      width: 350px; background: #14161c; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px; padding: 26px; box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #C4B5FD; background: rgba(196,181,253,0.14); padding: 5px 10px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .guide h1 { font-size: 23px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .guide p { font-size: 13.5px; color: #9ca3af; line-height: 1.55; margin-bottom: 16px; }
+    .bullet {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 14px; padding: 11px 13px; margin-bottom: 9px;
+    }
+    .bullet strong { display: block; font-size: 12.5px; margin-bottom: 2px; }
+    .bullet span { font-size: 12px; color: #9ca3af; line-height: 1.4; display: block; }
+    .btn-row { display: flex; gap: 8px; margin-top: 14px; }
+    .btn-row button {
+      flex: 1; padding: 9px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-row button.active { background: #fff; color: #0a0a0c; }
+
+    /* Phone Frame */
+    .phone {
+      width: 392px; height: 824px; background: #09090b; border-radius: 50px; padding: 11px;
+      box-shadow: 0 32px 85px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.15); flex-shrink: 0;
+    }
+    .screen {
+      width: 100%; height: 100%; background: var(--app-bg); color: var(--ink);
+      border-radius: 40px; overflow: hidden; position: relative; display: flex; flex-direction: column;
+      transition: background 0.25s, color 0.25s;
+    }
+    .status {
+      height: 44px; padding: 12px 24px 0; display: flex; justify-content: space-between; align-items: center;
+      font-size: 12.5px; font-weight: 600; position: relative; z-index: 5; flex-shrink: 0;
+    }
+    .punch { width: 14px; height: 14px; border-radius: 50%; background: #000; position: absolute; left: 50%; top: 14px; transform: translateX(-50%); }
+
+    .view { flex: 1; overflow-y: auto; padding: 6px 16px 115px; display: none; scrollbar-width: none; }
+    .view::-webkit-scrollbar { display: none; }
+    .view.active { display: block; }
+
+    /* Minimal Editorial Header */
+    .ed-header { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 2px 12px; }
+    .ed-title { font-family: Georgia, "Times New Roman", serif; font-size: 32px; font-weight: 400; letter-spacing: -0.03em; }
+    .ed-meta { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+
+    /* Subtle Search Bar */
+    .mind-search {
+      background: var(--surface); border-radius: 16px; padding: 11px 14px;
+      display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+    }
+    .mind-search input {
+      flex: 1; border: none; outline: none; background: transparent; color: var(--ink); font-size: 14px;
+    }
+    .mind-search input::placeholder { color: var(--ink-3); }
+    .mind-go {
+      border: none; background: var(--accent); color: var(--accent-ink);
+      font-size: 11.5px; font-weight: 700; padding: 6px 11px; border-radius: 10px; cursor: pointer;
+    }
+
+    /* Color Swatch + Filter Strip (MyMind / Cosmos signature) */
+    .filter-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: none; align-items: center; }
+    .filter-strip::-webkit-scrollbar { display: none; }
+    .swatch {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--app-bg);
+      box-shadow: 0 0 0 1px var(--glass-border); flex-shrink: 0; cursor: pointer;
+    }
+    .pill-tag {
+      flex-shrink: 0; border: 1px solid var(--glass-border); background: transparent; color: var(--ink-2);
+      border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .pill-tag.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+    /* Answer Whisper Card */
+    .whisper {
+      background: var(--surface); border-radius: 20px; padding: 14px 16px; margin-bottom: 14px;
+      border: 1px solid var(--glass-border); animation: up 0.2s ease;
+    }
+    @keyframes up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .micro {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px;
+    }
+    .micro.local { background: var(--ok-soft); color: var(--ok); }
+    .micro.cloud { background: var(--cloud-soft); color: var(--cloud); }
+
+    /* Asymmetrical Pinterest Masonry Wall */
+    .masonry { column-count: 2; column-gap: 10px; }
+    .pin {
+      break-inside: avoid; margin-bottom: 10px; border-radius: 20px; overflow: hidden;
+      cursor: pointer; position: relative; transition: transform 0.14s ease;
+      border: 1px solid var(--glass-border);
+    }
+    .pin:active { transform: scale(0.97); }
+    .pin-art { width: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; position: relative; }
+    .pin-float {
+      position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.58); backdrop-filter: blur(8px);
+      color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    }
+    .pin-cap {
+      background: var(--surface-elev); padding: 9px 11px;
+    }
+    .pin-cap strong { display: block; font-size: 12.5px; line-height: 1.25; }
+    .pin-cap span { font-size: 10.5px; color: var(--ink-3); }
+
+    /* Snap Full-Bleed Camera */
+    .snap-canvas {
+      height: 490px; border-radius: 30px; overflow: hidden; position: relative;
+      background: radial-gradient(circle at 50% 40%, #343a34 0%, #141614 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .lens-ring {
+      width: 220px; height: 220px; border-radius: 36px; border: 1.5px solid rgba(255,255,255,0.4);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.04); backdrop-filter: blur(2px);
+    }
+    .snap-bar {
+      position: absolute; bottom: 20px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 22px;
+    }
+    .shutter {
+      width: 64px; height: 64px; border-radius: 50%; border: 3px solid #fff; background: rgba(255,255,255,0.2);
+      cursor: pointer; position: relative;
+    }
+    .shutter::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #fff; }
+    .glass-btn {
+      background: rgba(255,255,255,0.16); backdrop-filter: blur(12px); color: #fff;
+      border: 1px solid rgba(255,255,255,0.25); padding: 9px 14px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Floating Liquid Glass Bottom Dock (Signature 2026 Pattern) */
+    .floating-dock-wrap {
+      position: absolute; bottom: 18px; left: 0; right: 0;
+      display: flex; justify-content: center; pointer-events: none; z-index: 15;
+    }
+    .floating-dock {
+      pointer-events: auto;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 6px 8px;
+      display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.18);
+    }
+    .dock-item {
+      border: none; background: transparent; color: var(--ink-2);
+      padding: 10px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.16s;
+    }
+    .dock-item.active { background: var(--accent); color: var(--accent-ink); }
+    .dock-orb {
+      width: 46px; height: 46px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, #111113 0%, #3F3F46 100%);
+      color: #fff; font-size: 19px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    }
+    .dark-phone .dock-orb { background: linear-gradient(135deg, #fff 0%, #d4d4d8 100%); color: #0a0a0c; }
+
+    /* Modal Sheet */
+    .sheet-bg {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(4px);
+      display: none; align-items: flex-end; z-index: 25;
+    }
+    .sheet-bg.open { display: flex; }
+    .sheet {
+      width: 100%; background: var(--surface-elev); border-radius: 28px 28px 0 0;
+      padding: 14px 20px 28px; max-height: 78%; overflow-y: auto;
+    }
+    .handle { width: 36px; height: 4px; border-radius: 999px; background: var(--glass-border); margin: 0 auto 14px; }
+    .tryon-btn {
+      width: 100%; border: none; border-radius: 18px; padding: 14px; margin-top: 12px;
+      background: linear-gradient(135deg, #6D28D9 0%, #9333EA 100%); color: #fff;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <aside class="guide">
+    <div class="badge">Option B · Cosmos / MyMind Vibe</div>
+    <h1>The Visual Wall +<br/>Floating Glass Dock</h1>
+    <p>Inspired by <strong>Cosmos</strong>, <strong>MyMind</strong>, and <strong>Pinterest Lens</strong>. Zero heavy borders—your photos become an airy, asymmetrical visual wall with a floating frosted-glass pill dock.</p>
+    <div class="bullet"><strong>Asymmetrical Masonry Feed</strong><span>Tall & compact cards mimic real photo aspect ratios instead of rigid identical boxes.</span></div>
+    <div class="bullet"><strong>Floating Liquid-Glass Dock</strong><span>Detached translucent bottom pill with a center Camera Orb for instant Snap & Match.</span></div>
+    <div class="bullet"><strong>Color Swatch Filtering</strong><span>Tap an auto-extracted color dot (olive green, ocean blue, terracotta) to filter wardrobe & products!</span></div>
+    <div class="btn-row">
+      <button id="bLight" class="active" onclick="setDark(false)">☀️ Gallery White</button>
+      <button id="bDark" onclick="setDark(true)">🌙 Obsidian</button>
+    </div>
+  </aside>
+
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="status"><span>9:41</span><div class="punch"></div><span>5G · 94%</span></div>
+
+      <!-- TAB 1: MIND / RECALL -->
+      <section class="view active" id="v-recall">
+        <div class="ed-header">
+          <div class="ed-title">Recall</div>
+          <div class="ed-meta">5 memories · 🔒 private</div>
+        </div>
+
+        <div class="mind-search">
+          <span>✦</span>
+          <input id="qInput" placeholder="Search your visual memory…" onkeydown="if(event.key==='Enter') askMind()" />
+          <button class="mind-go" onclick="askMind()">Ask</button>
+        </div>
+
+        <div class="filter-strip">
+          <div class="swatch" style="background:#5D744A" title="Olive Green" onclick="askMind('olive')"></div>
+          <div class="swatch" style="background:#2563EB" title="Ocean Blue" onclick="askMind('sneakers')"></div>
+          <div class="swatch" style="background:#EA580C" title="Warm Orange" onclick="askMind('order')"></div>
+          <button class="pill-tag active" onclick="filterPins('ALL', this)">Everything</button>
+          <button class="pill-tag" onclick="filterPins('RX', this)">Rx</button>
+          <button class="pill-tag" onclick="filterPins('SHOP', this)">Shopping</button>
+          <button class="pill-tag" onclick="filterPins('CLOSET', this)">Closet</button>
+        </div>
+
+        <div id="whisperSlot"></div>
+
+        <div class="masonry" id="masonryWall"></div>
+      </section>
+
+      <!-- TAB 2: SNAP -->
+      <section class="view" id="v-snap">
+        <div class="ed-header">
+          <div class="ed-title">Snap</div>
+          <button class="pill-tag" id="snapReset" style="display:none" onclick="resetSnap()">Retake</button>
+        </div>
+        <div id="snapCam">
+          <div class="snap-canvas">
+            <div class="lens-ring">
+              <svg width="86" height="94" viewBox="0 0 80 86"><path d="M24 10 L33 10 Q40 20 47 10 L56 10 L68 78 L12 78 Z" fill="#6E8458" stroke="#E5ECE0" stroke-width="2"/></svg>
+              <span style="color:#fff; font-size:12px; opacity:0.85; margin-top:8px;">Align garment to match</span>
+            </div>
+            <div class="snap-bar">
+              <button class="glass-btn" onclick="doMatch()">Gallery</button>
+              <button class="shutter" onclick="doMatch()"></button>
+              <div style="width:68px"></div>
+            </div>
+          </div>
+        </div>
+        <div id="snapOut" style="display:none">
+          <div class="whisper">
+            <span class="micro local">🔒 Matched on-device</span>
+            <h3 style="font-size:18px; margin:8px 0 4px;">Close match in your closet</h3>
+            <p style="font-size:13px; color:var(--ink-2); line-height:1.45;">Your <strong>Olive Linen Top (Oct 12)</strong> has the same silhouette and olive shade.</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+              <div style="background:var(--surface-elev); border-radius:16px; padding:12px; text-align:center;">
+                <svg width="58" height="64" viewBox="0 0 80 86"><path d="M24 10 L33 10 Q40 20 47 10 L56 10 L68 78 L12 78 Z" fill="#6E8458"/></svg>
+                <div style="font-size:11px; font-weight:700; margin-top:4px;">In Store · $38</div>
+              </div>
+              <div style="background:var(--surface-elev); border-radius:16px; padding:12px; text-align:center;">
+                <svg width="58" height="64" viewBox="0 0 80 86"><path d="M22 12 L33 12 Q40 22 47 12 L58 12 L66 78 L14 78 Z" fill="#5D744A"/></svg>
+                <div style="font-size:11px; font-weight:700; margin-top:4px;">Your Closet</div>
+              </div>
+            </div>
+          </div>
+          <button class="tryon-btn" onclick="showTryOn()">✨ Try it on me (Cloud Studio)</button>
+          <div id="tryOnCard"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: LIBRARY -->
+      <section class="view" id="v-lib">
+        <div class="ed-header">
+          <div class="ed-title">Library</div>
+          <button class="pill-tag" onclick="openAiInfo()">⚙️ AI Engine</button>
+        </div>
+        <div class="whisper" id="tidyBox">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:15px;">Tidy old screenshots</strong>
+            <span style="font-size:12px; color:#EA580C; font-weight:700;">2 found</span>
+          </div>
+          <p style="font-size:12.5px; color:var(--ink-2); margin:5px 0 12px;">Delivered order & old sneaker price check ready to clear.</p>
+          <button class="mind-go" style="width:100%; padding:11px; font-size:13px;" onclick="document.getElementById('tidyBox').innerHTML='<strong style=font-size:14px>✨ All clear — 2 screenshots tidied.</strong>'">Clean Up 2 Screenshots</button>
+        </div>
+        <div class="whisper" style="display:flex; align-items:center; gap:12px;">
+          <div style="width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#6D28D9,#EC4899); display:flex; align-items:center; justify-content:center; font-size:20px;">🧑</div>
+          <div style="flex:1"><strong style="font-size:14px; display:block;">Try-On Profile Photo</strong><span style="font-size:12px; color:var(--ink-3);">Stored privately on device</span></div>
+        </div>
+      </section>
+
+      <!-- FLOATING LIQUID GLASS DOCK -->
+      <div class="floating-dock-wrap">
+        <div class="floating-dock">
+          <button class="dock-item active" id="d-recall" onclick="goTab('recall')">Recall</button>
+          <button class="dock-orb" onclick="goTab('snap')" title="Snap & Match">◎</button>
+          <button class="dock-item" id="d-lib" onclick="goTab('lib')">Library</button>
+        </div>
+      </div>
+
+      <div class="sheet-bg" id="sheetBg" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="sheet" id="sheetContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PINS = [
+      { id:'rx', cat:'RX', h:172, bg:'linear-gradient(145deg,#E6F4F1,#CBE8E0)', badge:'Rx', title:'Amoxicillin 500mg', sub:'Dr. Maya Patel · 2 refills', art:'<div style="font-size:28px; color:#0F766E; font-family:Georgia,serif;">℞</div><div style="font-size:11px; color:#115E59; margin-top:4px;">1 cap 3× daily · 7d</div>' },
+      { id:'closet', cat:'CLOSET', h:210, bg:'linear-gradient(145deg,#F2F1EC,#E3E0D5)', badge:'Closet', title:'Olive Linen Top', sub:'Worn Oct 12', art:'<div style="text-align:center"><svg width="78" height="88" viewBox="0 0 80 86"><path d="M22 12 L33 12 Q40 22 47 12 L58 12 L66 78 L14 78 Z" fill="#5D744A"/></svg></div>' },
+      { id:'price', cat:'SHOP', h:155, bg:'linear-gradient(145deg,#EFF6FF,#DBEAFE)', badge:'$129.99', title:'CloudRunner Pro', sub:'Price drop · Ocean Blue', art:'<div style="font-size:11px; font-weight:800; color:#DC2626;">SAVE 24%</div><div style="font-size:18px; font-weight:800; color:#1E3A8A;">$129.99</div>' },
+      { id:'order', cat:'SHOP', h:165, bg:'linear-gradient(145deg,#FFF7ED,#FFEDD5)', badge:'#RCL-98421', title:'SoundPeak ANC', sub:'Order confirmed', art:'<div style="font-size:11px; font-weight:700; color:#9A3412;">ORDER CONFIRMED</div><div style="font-size:15px; font-weight:800; color:#7C2D12;">#RCL-98421</div>' }
+    ];
+
+    function renderPins(cat='ALL') {
+      const list = cat === 'ALL' ? PINS : PINS.filter(p => p.cat === cat);
+      document.getElementById('masonryWall').innerHTML = list.map(p => `
+        <div class="pin" onclick="openPin('${p.id}')">
+          <div class="pin-art" style="height:${p.h}px; background:${p.bg};">
+            <span class="pin-float">${p.badge}</span>
+            ${p.art}
+          </div>
+          <div class="pin-cap"><strong>${p.title}</strong><span>${p.sub}</span></div>
+        </div>
+      `).join('');
+    }
+    function filterPins(cat, el) {
+      document.querySelectorAll('.pill-tag').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      renderPins(cat);
+    }
+    function askMind(preset) {
+      const q = (preset || document.getElementById('qInput').value || 'prescription').toLowerCase();
+      let text = 'Your <strong>Amoxicillin 500mg</strong> Rx (Oct 18) says take 1 capsule 3× daily for 7 days (2 refills left).';
+      if (q.includes('olive')) text = 'You have <strong>1 Olive Linen Sleeveless Top</strong> in your closet from Oct 12.';
+      else if (q.includes('sneaker') || q.includes('price')) text = '<strong>CloudRunner Pro</strong> sneakers were saved at <strong>$129.99</strong> (24% off).';
+      else if (q.includes('order')) text = 'Your SoundPeak Headphones order number is <strong>#RCL-98421</strong>.';
+      document.getElementById('whisperSlot').innerHTML = `
+        <div class="whisper">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+            <span class="micro local">🔒 Private on-device</span>
+            <span style="font-size:11px; color:var(--ink-3); cursor:pointer;" onclick="document.getElementById('whisperSlot').innerHTML=''">✕</span>
+          </div>
+          <p style="font-size:13.5px; line-height:1.45;">${text}</p>
+        </div>
+      `;
+    }
+    function openPin(id) {
+      const p = PINS.find(x => x.id === id);
+      document.getElementById('sheetContent').innerHTML = `
+        <div class="handle"></div>
+        <span class="micro local">🔒 ${p.badge}</span>
+        <h2 style="font-size:20px; margin:8px 0 4px;">${p.title}</h2>
+        <p style="font-size:13px; color:var(--ink-2); margin-bottom:14px;">${p.sub} — indexed privately with ML Kit OCR & Firebase Hybrid AI.</p>
+        <button class="mind-go" style="width:100%; padding:12px;" onclick="document.getElementById('sheetBg').classList.remove('open')">Done</button>
+      `;
+      document.getElementById('sheetBg').classList.add('open');
+    }
+    function openAiInfo() {
+      document.getElementById('sheetContent').innerHTML = `
+        <div class="handle"></div>
+        <h2 style="font-size:18px; margin-bottom:8px;">Firebase Hybrid AI Engine</h2>
+        <p style="font-size:13px; color:var(--ink-2); line-height:1.5;"><strong>PREFER_ON_DEVICE</strong>: Gemini Nano → <code>gemini-3.5-flash-lite</code><br/><strong>ONLY_IN_CLOUD</strong>: <code>gemini-nano-banana-2.1</code> Virtual Try-On<br/><strong>Offline OCR</strong>: ML Kit + Room FTS4</p>
+      `;
+      document.getElementById('sheetBg').classList.add('open');
+    }
+    function goTab(t) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('v-' + t).classList.add('active');
+      document.getElementById('d-recall').classList.toggle('active', t === 'recall');
+      document.getElementById('d-lib').classList.toggle('active', t === 'lib');
+    }
+    function doMatch() {
+      document.getElementById('snapCam').style.display = 'none';
+      document.getElementById('snapOut').style.display = 'block';
+      document.getElementById('snapReset').style.display = 'inline-block';
+    }
+    function resetSnap() {
+      document.getElementById('snapCam').style.display = 'block';
+      document.getElementById('snapOut').style.display = 'none';
+      document.getElementById('snapReset').style.display = 'none';
+      document.getElementById('tryOnCard').innerHTML = '';
+    }
+    function showTryOn() {
+      document.getElementById('tryOnCard').innerHTML = `
+        <div class="whisper" style="margin-top:12px; text-align:center;">
+          <span class="micro cloud">✨ Cloud Studio · gemini-nano-banana-2.1</span>
+          <div style="font-size:48px; margin:14px 0 6px;">🧍‍♀️</div>
+          <strong>Virtual Try-On Ready</strong>
+          <p style="font-size:12px; color:var(--ink-2); margin-top:4px;">Olive Linen Sleeveless Top fitted on your reference photo.</p>
+        </div>
+      `;
+    }
+    function setDark(d) {
+      document.getElementById('screen').classList.toggle('dark-phone', d);
+      document.getElementById('bLight').classList.toggle('active', !d);
+      document.getElementById('bDark').classList.toggle('active', d);
+    }
+    renderPins();
+  </script>
+</body>
+</html>

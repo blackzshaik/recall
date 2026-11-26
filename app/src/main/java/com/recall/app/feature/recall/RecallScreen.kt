@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,39 +25,46 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontStyle
@@ -70,16 +80,21 @@ import com.recall.app.core.model.PhotoCategory
 import com.recall.app.core.ui.components.InferenceBadge
 import com.recall.app.core.ui.components.PhotoThumbCard
 
-private val FilterCategories: List<PhotoCategory?> = listOf(
-    null,
-    PhotoCategory.PRESCRIPTION,
-    PhotoCategory.ORDER_SCREENSHOT,
-    PhotoCategory.PRODUCT_PRICE,
-    PhotoCategory.WARDROBE,
-    PhotoCategory.RECEIPT,
-    PhotoCategory.GENERAL
+private data class CategoryFilterOption(
+    val category: PhotoCategory?,
+    val label: String
 )
 
+private val FilterOptions: List<CategoryFilterOption> = listOf(
+    CategoryFilterOption(null, "All"),
+    CategoryFilterOption(PhotoCategory.PRESCRIPTION, "Rx"),
+    CategoryFilterOption(PhotoCategory.ORDER_SCREENSHOT, "Orders"),
+    CategoryFilterOption(PhotoCategory.PRODUCT_PRICE, "Price Watch"),
+    CategoryFilterOption(PhotoCategory.WARDROBE, "Closet"),
+    CategoryFilterOption(PhotoCategory.RECEIPT, "Receipts")
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecallScreen(
     viewModel: RecallViewModel,
@@ -88,39 +103,80 @@ fun RecallScreen(
     hasMediaPermission: Boolean,
     onRequestMediaPermission: () -> Unit,
     onTriggerScan: () -> Unit,
+    onOpenSnap: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+    Scaffold(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // 1. Top Header
-        item(
-            key = "recall_header",
-            span = { GridItemSpan(maxLineSpan) },
-            contentType = "header"
-        ) {
-            RecallHeader(
-                totalIndexedCount = uiState.totalIndexedCount,
-                isIndexing = isIndexing,
-                indexingStatusText = indexingStatusText,
-                onTriggerScan = onTriggerScan
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Recall",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (isIndexing) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(11.dp),
+                                        strokeWidth = 1.8.dp,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = indexingStatusText?.takeIf { it.isNotBlank() } ?: "Indexing…",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenLibrary) {
+                        Icon(
+                            imageVector = Icons.Rounded.PhotoLibrary,
+                            contentDescription = "Library & Tidy Up"
+                        )
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Privacy & AI Engine"
+                        )
+                    }
+                }
             )
-        }
-
-        // 2. Search & Ask Bar
-        item(
-            key = "recall_search_bar",
-            span = { GridItemSpan(maxLineSpan) },
-            contentType = "search_bar"
-        ) {
-            RecallSearchBar(
+        },
+        bottomBar = {
+            BottomAskAndSnapBar(
                 query = uiState.query,
                 isAskingAi = uiState.isAskingAi,
                 onQueryChange = viewModel::onQueryChange,
@@ -128,170 +184,157 @@ fun RecallScreen(
                 onAsk = {
                     keyboardController?.hide()
                     viewModel.askRecall()
-                }
+                },
+                onOpenSnap = onOpenSnap
             )
         }
-
-        // 3. Quick Prompt Chips
-        item(
-            key = "recall_quick_prompts",
-            span = { GridItemSpan(maxLineSpan) },
-            contentType = "quick_prompts"
+    ) { innerPadding ->
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 4.dp,
+                bottom = 16.dp
+            ),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 2.dp)
-            ) {
-                items(
-                    items = RecallViewModel.QUICK_PROMPTS,
-                    key = { it },
-                    contentType = { "quick_prompt_chip" }
-                ) { prompt ->
-                    AssistChip(
-                        onClick = {
-                            keyboardController?.hide()
-                            viewModel.askRecall(prompt)
-                        },
-                        label = {
-                            Text(
-                                text = prompt,
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1
+            // Optional compact category filter row when library has photos
+            if (uiState.totalIndexedCount > 0) {
+                item(
+                    key = "recall_category_chips",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "category_chips"
+                ) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = 4.dp)
+                    ) {
+                        items(
+                            items = FilterOptions,
+                            key = { it.category?.name ?: "ALL" },
+                            contentType = { "category_chip" }
+                        ) { option ->
+                            val selected = uiState.selectedCategory == option.category
+                            FilterChip(
+                                selected = selected,
+                                onClick = { viewModel.onCategorySelected(option.category) },
+                                label = {
+                                    Text(
+                                        text = option.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                    )
+                                },
+                                shape = RoundedCornerShape(999.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selected,
+                                    borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                )
                             )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        shape = RoundedCornerShape(999.dp),
-                        colors = AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                        )
-                    )
-                }
-            }
-        }
-
-        // 4. Category Filter Chips
-        item(
-            key = "recall_category_chips",
-            span = { GridItemSpan(maxLineSpan) },
-            contentType = "category_chips"
-        ) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(
-                    items = FilterCategories,
-                    key = { it?.name ?: "ALL" },
-                    contentType = { "category_chip" }
-                ) { category ->
-                    FilterChip(
-                        selected = uiState.selectedCategory == category,
-                        onClick = { viewModel.onCategorySelected(category) },
-                        label = {
-                            Text(
-                                text = category?.label ?: "All",
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        },
-                        shape = RoundedCornerShape(999.dp)
-                    )
-                }
-            }
-        }
-
-        // 5. Permission Banner (when missing)
-        if (!hasMediaPermission) {
-            item(
-                key = "recall_permission_banner",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "banner"
-            ) {
-                MediaPermissionBanner(onRequestPermission = onRequestMediaPermission)
-            }
-        }
-
-        // 6. Error Banner
-        uiState.errorMessage?.let { error ->
-            item(
-                key = "recall_error_banner",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "error_banner"
-            ) {
-                ErrorBanner(
-                    message = error,
-                    onDismiss = viewModel::dismissError
-                )
-            }
-        }
-
-        // 7. AI Asking Progress Card
-        if (uiState.isAskingAi) {
-            item(
-                key = "recall_ai_loading",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "ai_loading"
-            ) {
-                AiThinkingCard()
-            }
-        }
-
-        // 8. Rich AI Answer Card
-        uiState.qaAnswer?.let { answer ->
-            item(
-                key = "recall_qa_answer",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "qa_answer"
-            ) {
-                QaAnswerCard(
-                    qaAnswer = answer,
-                    onPhotoClick = viewModel::selectPhoto,
-                    onDismiss = viewModel::dismissQaAnswer
-                )
-            }
-        }
-
-        // 9. Empty States or 2-Column Photo Grid
-        if (uiState.totalIndexedCount == 0 && hasMediaPermission) {
-            item(
-                key = "recall_empty_library",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "empty_state"
-            ) {
-                EmptyMemoryStateCard(
-                    isIndexing = isIndexing,
-                    onTriggerScan = onTriggerScan
-                )
-            }
-        } else if (uiState.photos.isEmpty() && uiState.totalIndexedCount > 0) {
-            item(
-                key = "recall_no_matches",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "empty_matches"
-            ) {
-                NoMatchesCard(
-                    query = uiState.query,
-                    onReset = {
-                        viewModel.clearQuery()
-                        viewModel.onCategorySelected(null)
+                        }
                     }
-                )
+                }
             }
-        } else {
-            items(
-                items = uiState.photos,
-                key = { it.mediaStoreId },
-                contentType = { "photo_thumb_card" }
-            ) { photo ->
-                PhotoThumbCard(
-                    photo = photo,
-                    onClick = { viewModel.selectPhoto(photo) }
-                )
+
+            // Permission Banner (when missing)
+            if (!hasMediaPermission) {
+                item(
+                    key = "recall_permission_banner",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "banner"
+                ) {
+                    MediaPermissionBanner(onRequestPermission = onRequestMediaPermission)
+                }
+            }
+
+            // Error Banner
+            uiState.errorMessage?.let { error ->
+                item(
+                    key = "recall_error_banner",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "error_banner"
+                ) {
+                    ErrorBanner(
+                        message = error,
+                        onDismiss = viewModel::dismissError
+                    )
+                }
+            }
+
+            // AI Asking Progress Card
+            if (uiState.isAskingAi) {
+                item(
+                    key = "recall_ai_loading",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "ai_loading"
+                ) {
+                    AiThinkingCard()
+                }
+            }
+
+            // Sleek AI Answer Card
+            uiState.qaAnswer?.let { answer ->
+                item(
+                    key = "recall_qa_answer",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "qa_answer"
+                ) {
+                    QaAnswerCard(
+                        qaAnswer = answer,
+                        onPhotoClick = viewModel::selectPhoto,
+                        onDismiss = viewModel::dismissQaAnswer
+                    )
+                }
+            }
+
+            // Empty States or 2-Column Clean Photo Grid
+            if (uiState.totalIndexedCount == 0 && hasMediaPermission) {
+                item(
+                    key = "recall_empty_library",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "empty_state"
+                ) {
+                    EmptyMemoryStateCard(
+                        isIndexing = isIndexing,
+                        onTriggerScan = onTriggerScan
+                    )
+                }
+            } else if (uiState.photos.isEmpty() && uiState.totalIndexedCount > 0) {
+                item(
+                    key = "recall_no_matches",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "empty_matches"
+                ) {
+                    NoMatchesCard(
+                        query = uiState.query,
+                        onReset = {
+                            viewModel.clearQuery()
+                            viewModel.onCategorySelected(null)
+                        }
+                    )
+                }
+            } else {
+                items(
+                    items = uiState.photos,
+                    key = { it.mediaStoreId },
+                    contentType = { "photo_thumb_card" }
+                ) { photo ->
+                    PhotoThumbCard(
+                        photo = photo,
+                        onClick = { viewModel.selectPhoto(photo) }
+                    )
+                }
             }
         }
     }
@@ -306,174 +349,135 @@ fun RecallScreen(
 }
 
 @Composable
-private fun RecallHeader(
-    totalIndexedCount: Int,
-    isIndexing: Boolean,
-    indexingStatusText: String?,
-    onTriggerScan: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Recall",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = if (totalIndexedCount > 0) {
-                    "$totalIndexedCount visual memories indexed locally"
-                } else {
-                    "Hybrid on-device visual memory"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (isIndexing) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(12.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Text(
-                            text = indexingStatusText?.takeIf { it.isNotBlank() } ?: "Indexing…",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            FilledTonalIconButton(
-                onClick = onTriggerScan,
-                enabled = !isIndexing
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Scan recent photos"
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecallSearchBar(
+private fun BottomAskAndSnapBar(
     query: String,
     isAskingAi: Boolean,
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit,
-    onAsk: () -> Unit
+    onAsk: () -> Unit,
+    onOpenSnap: () -> Unit
 ) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth(),
-        placeholder = {
-            Text(
-                text = "Search photos or ask Recall…",
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        tonalElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+        ) {
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
             )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
-        trailingIcon = {
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(end = 6.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = onClear) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Clear search",
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = onAsk,
-                    enabled = query.isNotBlank() && !isAskingAi,
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (query.isNotBlank() && !isAskingAi) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                    contentColor = if (query.isNotBlank() && !isAskingAi) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        if (isAskingAi) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(14.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.weight(1f),
+                    placeholder = {
                         Text(
-                            text = "Ask",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
+                            text = "Ask or search photos…",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    trailingIcon = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(end = 6.dp)
+                        ) {
+                            if (query.isNotEmpty() && !isAskingAi) {
+                                IconButton(
+                                    onClick = onClear,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "Clear",
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+
+                            if (query.isNotBlank() || isAskingAi) {
+                                Surface(
+                                    onClick = onAsk,
+                                    enabled = query.isNotBlank() && !isAskingAi,
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        if (isAskingAi) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(16.dp),
+                                                strokeWidth = 2.dp,
+                                                color = MaterialTheme.colorScheme.onPrimary
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Rounded.ArrowUpward,
+                                                contentDescription = "Ask Recall",
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(28.dp),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = {
+                        if (query.isNotBlank() && !isAskingAi) onAsk()
+                    }),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    )
+                )
+
+                // Prominent Snap Camera Button right alongside Ask bar
+                Surface(
+                    onClick = onOpenSnap,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.size(52.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.CameraAlt,
+                            contentDescription = "Snap an item",
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
             }
-        },
-        singleLine = true,
-        shape = RoundedCornerShape(28.dp),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onAsk() }),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-        )
-    )
+        }
+    }
 }
 
 @Composable
@@ -481,10 +485,10 @@ private fun AiThinkingCard() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+            color = MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Row(
@@ -493,23 +497,16 @@ private fun AiThinkingCard() {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.5.dp,
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.2.dp,
                 color = MaterialTheme.colorScheme.primary
             )
-            Column {
-                Text(
-                    text = "Searching visual memories…",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Running hybrid AI over your matched local OCR & metadata",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = "Looking through your photos…",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }
@@ -522,13 +519,13 @@ private fun QaAnswerCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+            color = MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
@@ -542,22 +539,7 @@ private fun QaAnswerCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    InferenceBadge(
-                        source = qaAnswer.source,
-                        latencyMs = qaAnswer.latencyMs
-                    )
-                }
+                InferenceBadge(source = qaAnswer.source)
 
                 IconButton(
                     onClick = onDismiss,
@@ -566,6 +548,7 @@ private fun QaAnswerCard(
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Dismiss answer",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -585,26 +568,19 @@ private fun QaAnswerCard(
             )
 
             if (qaAnswer.matchedPhotos.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Sources (${qaAnswer.matchedPhotos.size})",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(
-                            items = qaAnswer.matchedPhotos,
-                            key = { it.mediaStoreId },
-                            contentType = { "cited_photo" }
-                        ) { photo ->
-                            CitedPhotoThumb(
-                                photo = photo,
-                                onClick = { onPhotoClick(photo) }
-                            )
-                        }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(top = 2.dp)
+                ) {
+                    items(
+                        items = qaAnswer.matchedPhotos,
+                        key = { it.mediaStoreId },
+                        contentType = { "cited_photo" }
+                    ) { photo ->
+                        CitedPhotoThumb(
+                            photo = photo,
+                            onClick = { onPhotoClick(photo) }
+                        )
                     }
                 }
             }
@@ -619,31 +595,16 @@ private fun CitedPhotoThumb(
 ) {
     val imageUri = remember(photo.contentUri) { Uri.parse(photo.contentUri) }
 
-    Column(
+    AsyncImage(
+        model = imageUri,
+        contentDescription = photo.summary.ifBlank { photo.displayName },
+        contentScale = ContentScale.Crop,
         modifier = Modifier
-            .width(74.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        AsyncImage(
-            model = imageUri,
-            contentDescription = photo.summary.ifBlank { photo.displayName },
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(74.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        )
-        Text(
-            text = photo.category.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
+            .size(64.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick)
+    )
 }
 
 @Composable
@@ -652,17 +613,17 @@ private fun MediaPermissionBanner(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+            color = MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -681,7 +642,7 @@ private fun MediaPermissionBanner(
                 )
             }
             Text(
-                text = "Recall scans your recent Camera photos and Screenshots locally with ML Kit OCR and on-device Gemini Nano so you can find prescriptions, orders, prices, and wardrobe items instantly.",
+                text = "Recall privately organizes your recent photos and screenshots right on your device so you can find prescriptions, orders, prices, and outfits in seconds.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -689,7 +650,7 @@ private fun MediaPermissionBanner(
                 onClick = onRequestPermission,
                 shape = RoundedCornerShape(999.dp)
             ) {
-                Text("Grant Photo Access")
+                Text("Allow Access")
             }
         }
     }
@@ -742,10 +703,10 @@ private fun EmptyMemoryStateCard(
             .fillMaxWidth()
             .padding(vertical = 12.dp),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            color = MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
@@ -771,13 +732,13 @@ private fun EmptyMemoryStateCard(
             }
 
             Text(
-                text = "Your Visual Memory Starts Here",
+                text = "Your Photo Memory Starts Here",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Scan your last 30 days of Camera photos and Screenshots to unlock instant offline search and hybrid AI answers.",
+                text = "Scan your last 30 days of photos and screenshots to search them privately and ask questions anytime.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -796,7 +757,7 @@ private fun EmptyMemoryStateCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(if (isIndexing) "Scanning Photos…" else "Scan Last 30 Days")
+                Text(if (isIndexing) "Scanning Photos…" else "Scan Recent Photos")
             }
         }
     }
@@ -812,7 +773,8 @@ private fun NoMatchesCard(
             .fillMaxWidth()
             .padding(vertical = 8.dp),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
@@ -822,13 +784,13 @@ private fun NoMatchesCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = if (query.isNotBlank()) "No matches for “$query”" else "No photos in this category",
+                text = if (query.isNotBlank()) "No matches for “$query”" else "No photos here yet",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Try tapping Ask to query Recall with AI, or clear your active filters.",
+                text = "Tap the arrow in the search bar to ask Recall, or clear your filter.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

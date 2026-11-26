@@ -12,17 +12,21 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.FolderSpecial
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,18 +36,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.recall.app.core.media.MediaStoreScanner
 import com.recall.app.core.media.PhotoIndexingWorker
@@ -53,6 +55,7 @@ import com.recall.app.feature.recall.RecallScreen
 import com.recall.app.feature.recall.RecallViewModel
 import com.recall.app.feature.snap.SnapScreen
 import com.recall.app.feature.snap.SnapViewModel
+import com.recall.app.feature.vault.HybridStatusCard
 import com.recall.app.feature.vault.VaultScreen
 import com.recall.app.feature.vault.VaultViewModel
 import kotlinx.coroutines.launch
@@ -70,14 +73,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class RecallTab(
-    val route: String,
-    val label: String,
-    val icon: ImageVector
-) {
-    RECALL("recall", "Recall", Icons.Rounded.AutoAwesome),
-    SNAP("snap", "Snap", Icons.Rounded.CameraAlt),
-    VAULT("vault", "Vault", Icons.Rounded.FolderSpecial)
+private object RecallRoutes {
+    const val RECALL = "recall"
+    const val SNAP = "snap"
+    const val VAULT = "vault"
 }
 
 private fun requiredMediaPermission(): String =
@@ -87,13 +86,12 @@ private fun requiredMediaPermission(): String =
         Manifest.permission.READ_EXTERNAL_STORAGE
     }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecallAppShell(container: RecallContainer) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val navController = rememberNavController()
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
 
     val mediaPermission = remember { requiredMediaPermission() }
     var hasMediaPermission by remember {
@@ -134,10 +132,14 @@ fun RecallAppShell(container: RecallContainer) {
         when {
             indexingProgress.isRunning && indexingProgress.total > 0 ->
                 "Indexing ${indexingProgress.processed}/${indexingProgress.total}"
-            indexingProgress.isRunning -> "Scanning last 30 days…"
+            indexingProgress.isRunning -> "Scanning…"
             else -> null
         }
     }
+
+    var showHybridStatusSheet by remember { mutableStateOf(false) }
+    val telemetry by vaultViewModel.telemetry.collectAsStateWithLifecycle()
+    val isCheckingOnDevice by vaultViewModel.isCheckingOnDevice.collectAsStateWithLifecycle()
 
     var pendingDeleteIds by remember { mutableStateOf<List<Long>>(emptyList()) }
     val deleteRequestLauncher = rememberLauncherForActivityResult(
@@ -193,58 +195,83 @@ fun RecallAppShell(container: RecallContainer) {
         }
     }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                RecallTab.entries.forEach { tab ->
-                    val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) }
-                    )
-                }
-            }
+    NavHost(
+        navController = navController,
+        startDestination = RecallRoutes.RECALL,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        composable(RecallRoutes.RECALL) {
+            RecallScreen(
+                viewModel = recallViewModel,
+                isIndexing = indexingProgress.isRunning,
+                indexingStatusText = indexingStatusText,
+                hasMediaPermission = hasMediaPermission,
+                onRequestMediaPermission = { mediaPermissionLauncher.launch(mediaPermission) },
+                onTriggerScan = triggerScan,
+                onOpenSnap = {
+                    navController.navigate(RecallRoutes.SNAP) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenLibrary = {
+                    navController.navigate(RecallRoutes.VAULT) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenSettings = { showHybridStatusSheet = true }
+            )
         }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = RecallTab.RECALL.route,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+        composable(RecallRoutes.SNAP) {
+            SnapScreen(
+                viewModel = snapViewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable(RecallRoutes.VAULT) {
+            VaultScreen(
+                viewModel = vaultViewModel,
+                isIndexing = indexingProgress.isRunning,
+                indexingStatusText = indexingStatusText,
+                onTriggerRescan = triggerScan,
+                onRequestDeleteMedia = handleRequestDeleteMedia,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+    }
+
+    if (showHybridStatusSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showHybridStatusSheet = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
-            composable(RecallTab.RECALL.route) {
-                RecallScreen(
-                    viewModel = recallViewModel,
-                    isIndexing = indexingProgress.isRunning,
-                    indexingStatusText = indexingStatusText,
-                    hasMediaPermission = hasMediaPermission,
-                    onRequestMediaPermission = { mediaPermissionLauncher.launch(mediaPermission) },
-                    onTriggerScan = triggerScan
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .navigationBarsPadding()
+                    .padding(bottom = 24.dp)
+            ) {
+                Text(
+                    text = "Privacy & AI Engine",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-            }
-            composable(RecallTab.SNAP.route) {
-                SnapScreen(
-                    viewModel = snapViewModel
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Recall prioritizes private on-device AI and only uses cloud when needed.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-            composable(RecallTab.VAULT.route) {
-                VaultScreen(
-                    viewModel = vaultViewModel,
-                    isIndexing = indexingProgress.isRunning,
-                    indexingStatusText = indexingStatusText,
-                    onTriggerRescan = triggerScan,
-                    onRequestDeleteMedia = handleRequestDeleteMedia
+                Spacer(modifier = Modifier.height(16.dp))
+                HybridStatusCard(
+                    telemetry = telemetry,
+                    isRefreshing = isCheckingOnDevice,
+                    onRefreshStatus = vaultViewModel::refreshOnDeviceStatus
                 )
             }
         }

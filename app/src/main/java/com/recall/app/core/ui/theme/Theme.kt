@@ -8,31 +8,43 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val RecallDarkColors = darkColorScheme(
-    primary = RecallIndigoLight,
-    onPrimary = Color(0xFF0E1333),
-    secondary = RecallTeal,
-    onSecondary = Color(0xFF002923),
-    tertiary = RecallViolet,
-    background = DarkSurface,
+    primary = SoftMint,
+    onPrimary = OnSoftMint,
+    primaryContainer = SoftMintContainer,
+    onPrimaryContainer = OnSoftMintContainer,
+    secondary = WarmCoral,
+    onSecondary = OnWarmCoral,
+    secondaryContainer = WarmCoralContainer,
+    onSecondaryContainer = OnWarmCoralContainer,
+    tertiary = WarmCoral,
+    onTertiary = OnWarmCoral,
+    background = DarkBackground,
     onBackground = DarkOnSurface,
     surface = DarkSurface,
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = Color(0xFFB7C0D1)
+    onSurfaceVariant = DarkOnSurfaceVariant,
+    outlineVariant = DarkOutlineVariant
 )
 
 private val RecallLightColors = lightColorScheme(
-    primary = RecallIndigo,
+    primary = BotanicalSage,
     onPrimary = Color.White,
-    secondary = RecallTeal,
+    primaryContainer = BotanicalSageContainer,
+    onPrimaryContainer = OnBotanicalSageContainer,
+    secondary = WarmTerracotta,
     onSecondary = Color.White,
-    tertiary = RecallViolet,
-    background = LightSurface,
+    secondaryContainer = WarmTerracottaContainer,
+    onSecondaryContainer = OnWarmTerracottaContainer,
+    tertiary = WarmAmberAccent,
+    onTertiary = Color.White,
+    background = LightBackground,
     onBackground = LightOnSurface,
     surface = LightSurface,
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = Color(0xFF475066)
+    onSurfaceVariant = LightOnSurfaceVariant,
+    outlineVariant = LightOutlineVariant
 )
 
 @Composable

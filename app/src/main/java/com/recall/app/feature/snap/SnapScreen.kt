@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.Info
@@ -48,15 +49,19 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -85,9 +90,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SnapScreen(
     viewModel: SnapViewModel,
+    onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,7 +114,7 @@ fun SnapScreen(
                 localError = null
                 viewModel.runVirtualTryOn(personBitmap)
             } else {
-                localError = "Could not load your reference photo. Please pick another photo."
+                localError = "Could not load your try-on photo. Please pick another photo."
             }
         }
     }
@@ -138,170 +145,190 @@ fun SnapScreen(
         )
     }
 
-    LazyColumn(
+    Scaffold(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Header
-        item(key = "snap_header") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Snap & Match",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Check your wardrobe before you buy",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                if (uiState.snappedBitmap != null) {
-                    FilledTonalButton(
-                        onClick = {
-                            localError = null
-                            viewModel.resetSnap()
-                        }
-                    ) {
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                ),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back"
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("New Snap")
                     }
-                }
-            }
-        }
-
-        // Error banner
-        val displayError = uiState.errorMessage ?: localError
-        if (displayError != null) {
-            item(key = "snap_error") {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                },
+                title = {
+                    Column {
                         Text(
-                            text = displayError,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.weight(1f)
+                            text = "Snap",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
                         )
-                        TextButton(
+                        Text(
+                            text = "Snap an item to check your closet",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                actions = {
+                    if (uiState.snappedBitmap != null) {
+                        FilledTonalButton(
                             onClick = {
                                 localError = null
-                                viewModel.clearError()
-                            }
+                                viewModel.resetSnap()
+                            },
+                            shape = RoundedCornerShape(999.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(end = 12.dp)
                         ) {
-                            Text("Dismiss")
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "New Snap",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Error banner
+            val displayError = uiState.errorMessage ?: localError
+            if (displayError != null) {
+                item(key = "snap_error") {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer
+                        ),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = displayError,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = {
+                                    localError = null
+                                    viewModel.clearError()
+                                }
+                            ) {
+                                Text("Dismiss")
+                            }
                         }
                     }
                 }
             }
-        }
 
-        // Step 1: Capture
-        val snappedBitmap = uiState.snappedBitmap
-        if (snappedBitmap == null) {
-            item(key = "snap_capture") {
-                CameraCaptureSection(
-                    onBitmapCaptured = { bitmap ->
-                        localError = null
-                        viewModel.analyzeSnappedBitmap(bitmap)
-                    },
-                    onGalleryUriSelected = { uri ->
-                        scope.launch {
-                            val decoded = withContext(Dispatchers.IO) {
-                                decodeBitmapFromUri(context, uri, maxDim = 1024)
-                            }
-                            if (decoded != null) {
-                                localError = null
-                                viewModel.analyzeSnappedBitmap(decoded)
-                            } else {
-                                localError = "Could not decode the selected image."
+            // Step 1: Capture
+            val snappedBitmap = uiState.snappedBitmap
+            if (snappedBitmap == null) {
+                item(key = "snap_capture") {
+                    CameraCaptureSection(
+                        onBitmapCaptured = { bitmap ->
+                            localError = null
+                            viewModel.analyzeSnappedBitmap(bitmap)
+                        },
+                        onGalleryUriSelected = { uri ->
+                            scope.launch {
+                                val decoded = withContext(Dispatchers.IO) {
+                                    decodeBitmapFromUri(context, uri, maxDim = 1024)
+                                }
+                                if (decoded != null) {
+                                    localError = null
+                                    viewModel.analyzeSnappedBitmap(decoded)
+                                } else {
+                                    localError = "Could not load the selected image."
+                                }
                             }
                         }
-                    }
-                )
-            }
-
-            item(key = "snap_hybrid_hint") {
-                HybridFlowHintCard()
-            }
-        } else {
-            // Step 2: Snapped Garment + Extracted Attributes
-            item(key = "snap_attributes") {
-                SnappedGarmentAnalysisCard(
-                    snappedBitmap = snappedBitmap,
-                    isAnalyzing = uiState.isAnalyzing,
-                    attributes = uiState.garmentAttributes,
-                    analysisSource = uiState.analysisSource,
-                    analysisLatencyMs = uiState.analysisLatencyMs
-                )
-            }
-
-            // AI Verdict ("Do I already own this?")
-            if (uiState.comparisonVerdict != null || uiState.isAnalyzing) {
-                item(key = "snap_verdict") {
-                    WardrobeVerdictCard(
-                        isAnalyzing = uiState.isAnalyzing,
-                        verdict = uiState.comparisonVerdict,
-                        source = uiState.comparisonSource,
-                        latencyMs = uiState.comparisonLatencyMs
                     )
                 }
-            }
 
-            // Side-by-Side Comparison Row
-            item(key = "snap_comparison") {
-                SideBySideComparisonSection(
-                    snappedBitmap = snappedBitmap,
-                    matchedPhotos = uiState.matchedPhotos,
-                    selectedMatchIndex = selectedMatchIndex.coerceIn(
-                        0,
-                        (uiState.matchedPhotos.size - 1).coerceAtLeast(0)
-                    ),
-                    onSelectMatch = { selectedMatchIndex = it },
-                    isAnalyzing = uiState.isAnalyzing
-                )
-            }
+                item(key = "snap_hybrid_hint") {
+                    HybridFlowHintCard()
+                }
+            } else {
+                // Step 2: Snapped Garment + Extracted Attributes
+                item(key = "snap_attributes") {
+                    SnappedGarmentAnalysisCard(
+                        snappedBitmap = snappedBitmap,
+                        isAnalyzing = uiState.isAnalyzing,
+                        attributes = uiState.garmentAttributes,
+                        analysisSource = uiState.analysisSource
+                    )
+                }
 
-            // Step 3: Virtual Try-On CTA & Result
-            item(key = "snap_try_on") {
-                VirtualTryOnSection(
-                    referencePersonUri = uiState.referencePersonUri,
-                    isGenerating = uiState.isGeneratingTryOn,
-                    tryOnResult = uiState.tryOnResult,
-                    tryOnSource = uiState.tryOnSource,
-                    tryOnLatencyMs = uiState.tryOnLatencyMs,
-                    onTryOnClick = {
-                        val savedUri = uiState.referencePersonUri
-                        if (savedUri.isNullOrBlank()) {
-                            launchPersonPicker(true)
-                        } else {
-                            triggerTryOnWithUri(Uri.parse(savedUri))
-                        }
-                    },
-                    onChangePersonPhotoClick = { launchPersonPicker(false) }
-                )
+                // AI Verdict ("Do I already own this?")
+                if (uiState.comparisonVerdict != null || uiState.isAnalyzing) {
+                    item(key = "snap_verdict") {
+                        WardrobeVerdictCard(
+                            isAnalyzing = uiState.isAnalyzing,
+                            verdict = uiState.comparisonVerdict,
+                            source = uiState.comparisonSource
+                        )
+                    }
+                }
+
+                // Side-by-Side Comparison Row
+                item(key = "snap_comparison") {
+                    SideBySideComparisonSection(
+                        snappedBitmap = snappedBitmap,
+                        matchedPhotos = uiState.matchedPhotos,
+                        selectedMatchIndex = selectedMatchIndex.coerceIn(
+                            0,
+                            (uiState.matchedPhotos.size - 1).coerceAtLeast(0)
+                        ),
+                        onSelectMatch = { selectedMatchIndex = it },
+                        isAnalyzing = uiState.isAnalyzing
+                    )
+                }
+
+                // Step 3: Virtual Try-On CTA & Result
+                item(key = "snap_try_on") {
+                    VirtualTryOnSection(
+                        referencePersonUri = uiState.referencePersonUri,
+                        isGenerating = uiState.isGeneratingTryOn,
+                        tryOnResult = uiState.tryOnResult,
+                        tryOnSource = uiState.tryOnSource,
+                        onTryOnClick = {
+                            val savedUri = uiState.referencePersonUri
+                            if (savedUri.isNullOrBlank()) {
+                                launchPersonPicker(true)
+                            } else {
+                                triggerTryOnWithUri(Uri.parse(savedUri))
+                            }
+                        },
+                        onChangePersonPhotoClick = { launchPersonPicker(false) }
+                    )
+                }
             }
         }
     }
@@ -311,22 +338,23 @@ fun SnapScreen(
 private fun HybridFlowHintCard() {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-        )
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Hybrid Shopping Companion",
+                text = "Shop smarter with your closet",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "1. Snap any garment in-store → private on-device AI checks if you already own something similar.\n2. Love it? Tap \"Try it on me\" to escalate to Cloud Studio for a virtual try-on.",
+                text = "1. Snap any item in-store to privately check if you already own something similar.\n2. Love it? Tap \"Try it on me\" to preview how it looks on you.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -344,17 +372,17 @@ private fun SnappedGarmentAnalysisCard(
     snappedBitmap: Bitmap,
     isAnalyzing: Boolean,
     attributes: GarmentAttributes?,
-    analysisSource: InferenceSource?,
-    analysisLatencyMs: Long?
+    analysisSource: InferenceSource?
 ) {
     val imageBitmap = remember(snappedBitmap) { snappedBitmap.asImageBitmap() }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
@@ -369,7 +397,7 @@ private fun SnappedGarmentAnalysisCard(
             ) {
                 Image(
                     bitmap = imageBitmap,
-                    contentDescription = "Snapped garment",
+                    contentDescription = "Snapped item",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(96.dp)
@@ -380,23 +408,14 @@ private fun SnappedGarmentAnalysisCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Snapped Item",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    Text(
+                        text = "Snapped Item",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
 
                     if (analysisSource != null) {
-                        InferenceBadge(
-                            source = analysisSource,
-                            latencyMs = analysisLatencyMs
-                        )
+                        InferenceBadge(source = analysisSource)
                     }
 
                     if (attributes != null && attributes.description.isNotBlank()) {
@@ -409,7 +428,7 @@ private fun SnappedGarmentAnalysisCard(
                         )
                     } else if (isAnalyzing) {
                         Text(
-                            text = "Extracting garment type, color, pattern & style…",
+                            text = "Noting color, style, and pattern…",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -427,10 +446,10 @@ private fun SnappedGarmentAnalysisCard(
 
             if (attributes != null) {
                 val chips = listOfNotNull(
-                    attributes.type.takeIf { it.isNotBlank() }?.let { "Type: $it" },
-                    attributes.color.takeIf { it.isNotBlank() }?.let { "Color: $it" },
-                    attributes.pattern.takeIf { it.isNotBlank() }?.let { "Pattern: $it" },
-                    attributes.style.takeIf { it.isNotBlank() }?.let { "Style: $it" }
+                    attributes.type.takeIf { it.isNotBlank() },
+                    attributes.color.takeIf { it.isNotBlank() },
+                    attributes.pattern.takeIf { it.isNotBlank() },
+                    attributes.style.takeIf { it.isNotBlank() }
                 )
                 if (chips.isNotEmpty()) {
                     FlowRow(
@@ -459,16 +478,15 @@ private fun SnappedGarmentAnalysisCard(
 private fun WardrobeVerdictCard(
     isAnalyzing: Boolean,
     verdict: String?,
-    source: InferenceSource?,
-    latencyMs: Long?
+    source: InferenceSource?
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
     ) {
         Column(
             modifier = Modifier
@@ -499,7 +517,7 @@ private fun WardrobeVerdictCard(
                 }
 
                 if (source != null) {
-                    InferenceBadge(source = source, latencyMs = latencyMs)
+                    InferenceBadge(source = source)
                 }
             }
 
@@ -511,7 +529,7 @@ private fun WardrobeVerdictCard(
                 )
             } else if (isAnalyzing) {
                 Text(
-                    text = "Comparing against your indexed wardrobe…",
+                    text = "Checking your closet…",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -535,7 +553,7 @@ private fun SideBySideComparisonSection(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "Side-by-Side Comparison",
+            text = "In Your Closet",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )
@@ -545,14 +563,15 @@ private fun SideBySideComparisonSection(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                )
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Text(
                     text = if (isAnalyzing) {
-                        "Searching your wardrobe photos…"
+                        "Looking through your closet photos…"
                     } else {
-                        "No close wardrobe matches found in your indexed photos yet — looks like something new!"
+                        "No close matches found in your closet yet — looks like something new!"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -573,8 +592,9 @@ private fun SideBySideComparisonSection(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column {
                     Image(
@@ -594,19 +614,19 @@ private fun SideBySideComparisonSection(
                 }
             }
 
-            // Right: Top Matched Wardrobe Photo
+            // Right: Top Matched Closet Photo
             Card(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f))
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f))
             ) {
                 Column {
                     AsyncImage(
                         model = Uri.parse(activeMatch.contentUri),
-                        contentDescription = activeMatch.summary.ifBlank { "Wardrobe match" },
+                        contentDescription = activeMatch.summary.ifBlank { "Closet match" },
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -616,7 +636,7 @@ private fun SideBySideComparisonSection(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
                         Text(
-                            text = "In Your Wardrobe",
+                            text = "In Your Closet",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.secondary
@@ -675,7 +695,6 @@ private fun VirtualTryOnSection(
     isGenerating: Boolean,
     tryOnResult: TryOnResult?,
     tryOnSource: InferenceSource?,
-    tryOnLatencyMs: Long?,
     onTryOnClick: () -> Unit,
     onChangePersonPhotoClick: () -> Unit
 ) {
@@ -685,8 +704,9 @@ private fun VirtualTryOnSection(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
@@ -706,7 +726,7 @@ private fun VirtualTryOnSection(
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.tertiary
+                        tint = MaterialTheme.colorScheme.secondary
                     )
                     Text(
                         text = "Virtual Try-On",
@@ -716,8 +736,7 @@ private fun VirtualTryOnSection(
                 }
 
                 InferenceBadge(
-                    source = tryOnSource ?: InferenceSource.CLOUD_STUDIO,
-                    latencyMs = tryOnLatencyMs
+                    source = tryOnSource ?: InferenceSource.CLOUD_STUDIO
                 )
             }
 
@@ -726,7 +745,7 @@ private fun VirtualTryOnSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -734,7 +753,7 @@ private fun VirtualTryOnSection(
                 if (!referencePersonUri.isNullOrBlank()) {
                     AsyncImage(
                         model = Uri.parse(referencePersonUri),
-                        contentDescription = "Saved reference photo of you",
+                        contentDescription = "Your try-on photo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(44.dp)
@@ -743,14 +762,14 @@ private fun VirtualTryOnSection(
                 } else {
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier.size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Person,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         }
                     }
@@ -758,13 +777,13 @@ private fun VirtualTryOnSection(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (referencePersonUri != null) "Your \"Me\" Reference Photo" else "No \"Me\" Photo Saved Yet",
+                        text = if (referencePersonUri != null) "Your Try-On Photo" else "Add a Photo of You",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = if (referencePersonUri != null) {
-                            "Ready for Cloud Studio try-on"
+                            "Ready to preview this outfit"
                         } else {
                             "Pick a clear photo of yourself to try this on"
                         },
@@ -774,17 +793,18 @@ private fun VirtualTryOnSection(
                 }
 
                 TextButton(onClick = onChangePersonPhotoClick) {
-                    Text(if (referencePersonUri != null) "Change" else "Pick")
+                    Text(if (referencePersonUri != null) "Change" else "Choose")
                 }
             }
 
-            // Primary Cloud Studio CTA button
+            // Primary Try-On CTA button
             Button(
                 onClick = onTryOnClick,
                 enabled = !isGenerating,
+                shape = RoundedCornerShape(999.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -794,10 +814,10 @@ private fun VirtualTryOnSection(
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.5.dp,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSecondary
                     )
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text("Styling in Cloud Studio…")
+                    Text("Styling your try-on…")
                 } else {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
@@ -806,7 +826,7 @@ private fun VirtualTryOnSection(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Try it on me ✨ (Cloud Studio)",
+                        text = "Try it on me",
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -815,7 +835,7 @@ private fun VirtualTryOnSection(
             // Loading state explanation
             AnimatedVisibility(visible = isGenerating) {
                 Text(
-                    text = "Escalating to Cloud Studio (gemini-nano-banana-2.1) with your saved photo + snapped garment…",
+                    text = "Creating a realistic preview with your photo and this item…",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -834,13 +854,13 @@ private fun VirtualTryOnSection(
                             selected = showAfter,
                             onClick = { showAfter = true },
                             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                            label = { Text("After (Try-On)") }
+                            label = { Text("Try-On") }
                         )
                         SegmentedButton(
                             selected = !showAfter,
                             onClick = { showAfter = false },
                             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                            label = { Text("Before (Me)") }
+                            label = { Text("Original") }
                         )
                     }
 
@@ -861,7 +881,7 @@ private fun VirtualTryOnSection(
                         } else if (!referencePersonUri.isNullOrBlank()) {
                             AsyncImage(
                                 model = Uri.parse(referencePersonUri),
-                                contentDescription = "Original reference photo",
+                                contentDescription = "Original photo",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -869,7 +889,6 @@ private fun VirtualTryOnSection(
 
                         InferenceBadge(
                             source = tryOnSource ?: InferenceSource.CLOUD_STUDIO,
-                            latencyMs = tryOnLatencyMs,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(10.dp)
@@ -904,7 +923,7 @@ private fun VirtualTryOnSection(
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
                             OutlinedButton(onClick = onTryOnClick) {
-                                Text("Retry Try-On")
+                                Text("Try Again")
                             }
                         }
                     }
@@ -922,7 +941,7 @@ private fun BlazeQuotaInfoCard(message: String?) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
     ) {
         Column(
             modifier = Modifier
@@ -937,17 +956,17 @@ private fun BlazeQuotaInfoCard(message: String?) {
                 Icon(
                     imageVector = Icons.Rounded.Info,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary
+                    tint = MaterialTheme.colorScheme.secondary
                 )
                 Text(
-                    text = "Cloud Studio Image Quota Required",
+                    text = "Cloud Try-On Quota Needed",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
             }
             Text(
                 text = message?.takeIf { it.isNotBlank() }
-                    ?: "Cloud Virtual Try-On uses gemini-nano-banana-2.1 image generation, which requires Firebase Blaze or hackathon cloud quota activation. Your On-Device Wardrobe Matching continues to work locally!",
+                    ?: "Virtual Try-On uses Cloud Studio image generation, which requires Firebase Blaze or cloud quota activation. Your private on-device closet matching continues to work offline!",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
