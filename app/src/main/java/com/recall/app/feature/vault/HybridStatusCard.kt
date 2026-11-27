@@ -1,6 +1,7 @@
 package com.recall.app.feature.vault
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,8 +47,19 @@ fun HybridStatusCard(
     modifier: Modifier = Modifier
 ) {
     val isNanoActive = telemetry.onDeviceAvailable
-    val statusContainer = if (isNanoActive) Color(0xFF0D3B2E) else Color(0xFF1E293B)
-    val statusContent = if (isNanoActive) Color(0xFF5EEAD4) else Color(0xFF93C5FD)
+    val isDark = isSystemInDarkTheme()
+    val statusContainer = when {
+        isNanoActive && isDark -> Color(0xFF15342B)
+        isNanoActive -> Color(0xFFE5F0EC)
+        isDark -> Color(0xFF1D283A)
+        else -> Color(0xFFE8EFFA)
+    }
+    val statusContent = when {
+        isNanoActive && isDark -> Color(0xFF6EE7B7)
+        isNanoActive -> Color(0xFF1D4D3E)
+        isDark -> Color(0xFF93C5FD)
+        else -> Color(0xFF1E40AF)
+    }
     val statusText = if (isNanoActive) {
         "Active 🔒"
     } else {

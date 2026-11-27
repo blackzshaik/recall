@@ -79,12 +79,36 @@ private object RecallRoutes {
     const val VAULT = "vault"
 }
 
-private fun requiredMediaPermission(): String =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+private fun requiredMediaPermissions(): Array<String> = when {
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> arrayOf(
+        Manifest.permission.READ_MEDIA_IMAGES,
+        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+    )
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(
         Manifest.permission.READ_MEDIA_IMAGES
-    } else {
-        Manifest.permission.READ_EXTERNAL_STORAGE
+    )
+    else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+}
+
+private fun hasAnyMediaAccess(context: android.content.Context): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) ==
+        PackageManager.PERMISSION_GRANTED
+    ) {
+        return true
     }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+        ) == PackageManager.PERMISSION_GRANTED
+    ) {
+        return true
+    }
+    return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) ==
+        PackageManager.PERMISSION_GRANTED
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,17 +117,15 @@ fun RecallAppShell(container: RecallContainer) {
     val scope = rememberCoroutineScope()
     val navController = rememberNavController()
 
-    val mediaPermission = remember { requiredMediaPermission() }
+    val mediaPermissions = remember { requiredMediaPermissions() }
     var hasMediaPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, mediaPermission) ==
-                PackageManager.PERMISSION_GRANTED
-        )
+        mutableStateOf(hasAnyMediaAccess(context))
     }
 
     val mediaPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val granted = hasAnyMediaAccess(context)
         hasMediaPermission = granted
         if (granted) {
             PhotoIndexingWorker.enqueueImmediateScan(context)
@@ -174,7 +196,7 @@ fun RecallAppShell(container: RecallContainer) {
             if (hasMediaPermission) {
                 PhotoIndexingWorker.enqueueImmediateScan(context, forceRescan = false)
             } else {
-                mediaPermissionLauncher.launch(mediaPermission)
+                mediaPermissionLauncher.launch(mediaPermissions)
             }
         }
     }
@@ -206,7 +228,7 @@ fun RecallAppShell(container: RecallContainer) {
                 isIndexing = indexingProgress.isRunning,
                 indexingStatusText = indexingStatusText,
                 hasMediaPermission = hasMediaPermission,
-                onRequestMediaPermission = { mediaPermissionLauncher.launch(mediaPermission) },
+                onRequestMediaPermission = { mediaPermissionLauncher.launch(mediaPermissions) },
                 onTriggerScan = triggerScan,
                 onOpenSnap = {
                     navController.navigate(RecallRoutes.SNAP) {

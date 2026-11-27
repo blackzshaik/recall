@@ -61,10 +61,18 @@ flowchart LR
    ```bash
    ./gradlew :app:assembleDebug :app:testDebugUnitTest
    ```
-4. *(Optional Emulator Demo Data)* Seed realistic demo images (prescription, order confirmation, product price watch, and wardrobe tops) onto a running emulator:
+4. *(Optional Emulator Demo Data)* Seed 20 rich demo images (6 photorealistic AI photos, 6 CC-licensed stock photos, and 8 mobile screenshots with 2 backdated 14 days for Stale Cleanup) onto a running emulator:
    ```powershell
-   .\scripts\seed_emulator_demo.ps1
+   .\scripts\seed_emulator_demo.ps1 -CleanOld
    ```
+
+---
+
+## How to Verify Hybrid AI (For Judges)
+
+- **On a Gemini Nano Device (Pixel 9 / 10):** Open Recall → grant photo access → tap ⚙️ in the top-right to see **Gemini Nano: Active 🔒** (or auto-downloading if `DOWNLOADABLE`). Toggle **Airplane Mode ON** and ask *"What is my Amoxicillin dosage?"* — answered privately on-device with latency badge (`🔒 Private · ~350ms`).
+- **On an Android Emulator / Non-Nano Device:** The exact same `InferenceMode.PREFER_ON_DEVICE` code automatically falls back to **`gemini-3.5-flash-lite`** via Firebase AI Logic with App Check limited-use replay protection (`☁️ Cloud`). Even in **Airplane Mode**, local ML Kit OCR + Room FTS4 keeps search & offline answers working (`✈️ Offline · Local search & OCR active`).
+- **Intentional Cloud Escalation (Virtual Try-On):** Tap the Camera button beside the Ask bar → snap or pick `store_olive_top.jpg` → inspect the local side-by-side closet match → tap **"Try it on me ✨"** to escalate explicitly via `InferenceMode.ONLY_IN_CLOUD` (`gemini-nano-banana-2.1`, `ResponseModality.IMAGE`) with Save & Share actions.
 
 ---
 
