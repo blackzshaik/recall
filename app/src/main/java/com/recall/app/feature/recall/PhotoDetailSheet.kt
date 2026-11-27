@@ -57,6 +57,7 @@ import coil.compose.AsyncImage
 import com.recall.app.core.model.IndexedPhoto
 import com.recall.app.core.ui.components.CategoryPill
 import com.recall.app.core.ui.components.InferenceBadge
+import com.recall.app.core.ui.components.toNonZeroPriceOrNull
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -183,9 +184,12 @@ fun PhotoDetailSheet(
             }
 
             // Structured Metadata Chips
+            val displayPrice = remember(photo.extractedPrice) {
+                photo.extractedPrice.toNonZeroPriceOrNull()
+            }
             val hasStructuredMetadata = !photo.merchant.isNullOrBlank() ||
                 !photo.orderNumber.isNullOrBlank() ||
-                !photo.extractedPrice.isNullOrBlank() ||
+                displayPrice != null ||
                 garmentLabel != null
 
             if (hasStructuredMetadata) {
@@ -214,7 +218,7 @@ fun PhotoDetailSheet(
                                 value = order
                             )
                         }
-                        photo.extractedPrice?.takeIf { it.isNotBlank() }?.let { price ->
+                        displayPrice?.let { price ->
                             MetadataChip(
                                 icon = Icons.Rounded.LocalOffer,
                                 label = "Price",

@@ -413,7 +413,7 @@ class FirebaseHybridAiEngine : HybridAiEngine {
             tags = tags,
             merchant = json.optNullableString("merchant"),
             orderNumber = json.optNullableString("orderNumber"),
-            extractedPrice = json.optNullableString("extractedPrice"),
+            extractedPrice = sanitizePrice(json.optNullableString("extractedPrice")),
             garmentType = json.optNullableString("garmentType"),
             garmentColor = json.optNullableString("garmentColor"),
             garmentStyle = json.optNullableString("garmentStyle")
@@ -455,7 +455,10 @@ class FirebaseHybridAiEngine : HybridAiEngine {
             else -> PhotoCategory.GENERAL
         }
 
-        val priceMatch = Regex("""(\$|€|£|₹)\s?\d+(?:[.,]\d{2})?""").find(ocrText)?.value
+        val priceMatch = Regex("""(\$|€|£|₹)\s?\d+(?:[.,]\d{2})?""")
+            .findAll(ocrText)
+            .mapNotNull { sanitizePrice(it.value) }
+            .firstOrNull()
         val orderMatch = Regex("""(?i)(?:order\s*#?\s*|#)[A-Z0-9-]{5,}""").find(ocrText)?.value
         val snippet = ocrText.replace(Regex("\\s+"), " ").trim().take(120)
         val summary = if (snippet.isNotBlank()) {
@@ -469,7 +472,7 @@ class FirebaseHybridAiEngine : HybridAiEngine {
             summary = summary,
             tags = listOf(category.label.lowercase(), if (isScreenshot) "screenshot" else "photo"),
             orderNumber = orderMatch,
-            extractedPrice = priceMatch
+            extractedPrice = sanitizePrice(priceMatch)
         )
     }
 
@@ -479,7 +482,7 @@ class FirebaseHybridAiEngine : HybridAiEngine {
             appendLine("Found ${candidates.size} local match(es) for \"$query\":")
             top.forEachIndexed { i, photo ->
                 append("${i + 1}. [${photo.category.label}] ${photo.summary}")
-                photo.extractedPrice?.let { append(" • Price: $it") }
+                sanitizePrice(photo.extractedPrice)?.let { append(" • Price: $it") }
                 photo.orderNumber?.let { append(" • Order: $it") }
                 appendLine()
             }
@@ -502,5 +505,41 @@ class FirebaseHybridAiEngine : HybridAiEngine {
 
     companion object {
         private const val TAG = "FirebaseHybridAiEngine"
+
+        internal fun sanitizePrice(raw: String?): String? {
+            val trimmed = raw?.trim() ?: return null
+            if (trimmed.isEmpty() || trimmed.equals("null", ignoreCase = true)) return null
+
+            val numericChars = buildString(trimmed.length) {
+                for (ch in trimmed) {
+                    if (ch.isDigit() || ch == '.' || ch == ',' || ch == '-') {
+                        append(ch)
+                    }
+                }
+            }
+            if (numericChars.none { it.isDigit() }) return null
+
+            val normalized = when {
+                numericChars.contains(',') && numericChars.contains('.') -> {
+                    if (numericChars.lastIndexOf(',') > numericChars.lastIndexOf('.')) {
+                        numericChars.replace(".", "").replace(',', '.')
+                    } else {
+                        numericChars.replace(",", "")
+                    }
+                }
+                numericChars.contains(',') -> {
+                    val afterComma = numericChars.substringAfterLast(',')
+                    if (afterComma.length in 1..2 && afterComma.all { it.isDigit() }) {
+                        numericChars.replace(',', '.')
+                    } else {
+                        numericChars.replace(",", "")
+                    }
+                }
+                else -> numericChars
+            }
+
+            val amount = normalized.toDoubleOrNull() ?: return null
+            return trimmed.takeIf { amount > 0.0 }
+        }
     }
 }

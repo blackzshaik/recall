@@ -44,7 +44,7 @@ function Save-Screenshot([string]$fileName, [scriptblock]$drawBlock) {
     return $path
 }
 
-Write-Host "Generating 4 crisp mobile screenshots in $outDir..."
+Write-Host "Generating 8 crisp mobile screenshots in $outDir..."
 
 $shotOrderHeadphones = Save-Screenshot "screenshot_order_headphones.png" {
     param($g)
@@ -126,6 +126,82 @@ $shotOrderConcert = Save-Screenshot "screenshot_order_concert.png" {
     $g.DrawString("Total Paid: $94.50", (New-Object System.Drawing.Font("Segoe UI", 26, [System.Drawing.FontStyle]::Bold)), $dark, 80, 660)
 }
 
+$shotFlightPass = Save-Screenshot "screenshot_order_flight.png" {
+    param($g)
+    $navy = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#0F172A"))
+    $blue = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#1D4ED8"))
+    $muted = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#475569"))
+    $white = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::White)
+    $sky = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#DBEAFE"))
+
+    $g.FillRectangle($navy, 0, 0, 900, 210)
+    $g.DrawString("SKYLINE AIRWAYS", (New-Object System.Drawing.Font("Segoe UI", 30, [System.Drawing.FontStyle]::Bold)), $white, 48, 82)
+    Draw-RoundedRect $g $white 40 250 820 680 36
+    Draw-RoundedRect $g $sky 80 295 360 54 27
+    $g.DrawString("BOOKING REF: SKY-884K", (New-Object System.Drawing.Font("Segoe UI", 17, [System.Drawing.FontStyle]::Bold)), $blue, 102, 308)
+    $g.DrawString("SFO  ->  SEA", (New-Object System.Drawing.Font("Segoe UI", 46, [System.Drawing.FontStyle]::Bold)), $navy, 80, 385)
+    $g.DrawString("Flight SK 412  |  Gate B14  |  Seat 12A", (New-Object System.Drawing.Font("Segoe UI", 22)), $navy, 80, 495)
+    $g.DrawString("Boarding: Dec 04, 2026 at 08:15 AM", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 565)
+    $g.DrawString("Passenger: Alex Rivera", (New-Object System.Drawing.Font("Segoe UI", 22)), $navy, 80, 640)
+    $g.DrawString("Fare Paid: $214.00 (Round Trip)", (New-Object System.Drawing.Font("Segoe UI", 24, [System.Drawing.FontStyle]::Bold)), $blue, 80, 725)
+}
+
+$shotHotelBooking = Save-Screenshot "screenshot_order_hotel.png" {
+    param($g)
+    $dark = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#1C1917"))
+    $teal = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#0F766E"))
+    $muted = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#57534E"))
+    $white = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::White)
+    $mint = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#CCFBF1"))
+
+    $g.FillRectangle($teal, 0, 0, 900, 210)
+    $g.DrawString("STAYNEST RESERVATION", (New-Object System.Drawing.Font("Segoe UI", 28, [System.Drawing.FontStyle]::Bold)), $white, 48, 82)
+    Draw-RoundedRect $g $white 40 250 820 650 36
+    Draw-RoundedRect $g $mint 80 295 360 54 27
+    $g.DrawString("CONFIRMATION #HTL-5520", (New-Object System.Drawing.Font("Segoe UI", 17, [System.Drawing.FontStyle]::Bold)), $teal, 100, 308)
+    $g.DrawString("The Cedar Boutique Hotel", (New-Object System.Drawing.Font("Segoe UI", 32, [System.Drawing.FontStyle]::Bold)), $dark, 80, 390)
+    $g.DrawString("Downtown Seattle  |  2 Nights", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 465)
+    $g.DrawString("Check-in: Dec 04 (3:00 PM)", (New-Object System.Drawing.Font("Segoe UI", 22)), $dark, 80, 540)
+    $g.DrawString("Check-out: Dec 06 (11:00 AM)", (New-Object System.Drawing.Font("Segoe UI", 22)), $dark, 80, 600)
+    $g.DrawString("Total: $368.00  |  Free Cancellation", (New-Object System.Drawing.Font("Segoe UI", 24, [System.Drawing.FontStyle]::Bold)), $teal, 80, 695)
+}
+
+$shotSkincarePrice = Save-Screenshot "screenshot_price_skincare.png" {
+    param($g)
+    $dark = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#18181B"))
+    $rose = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#BE185D"))
+    $muted = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#52525B"))
+    $white = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::White)
+    $pink = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#FCE7F3"))
+
+    Draw-RoundedRect $g $pink 40 60 820 440 36
+    $g.DrawString("GLOWLAB SKIN", (New-Object System.Drawing.Font("Segoe UI", 38, [System.Drawing.FontStyle]::Bold)), $rose, 240, 235)
+    Draw-RoundedRect $g $white 40 540 820 620 36
+    $g.DrawString("Vitamin C + Ferulic Brightening Serum", (New-Object System.Drawing.Font("Segoe UI", 28, [System.Drawing.FontStyle]::Bold)), $dark, 80, 600)
+    $g.DrawString("30ml Glass Dropper Bottle", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 675)
+    $g.DrawString("$42.50", (New-Object System.Drawing.Font("Segoe UI", 52, [System.Drawing.FontStyle]::Bold)), $rose, 80, 760)
+    $g.DrawString("Holiday Sale (Regular $58.00)", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 875)
+    $g.DrawString("Promo Code: GLOW25 at checkout", (New-Object System.Drawing.Font("Segoe UI", 22, [System.Drawing.FontStyle]::Bold)), $dark, 80, 950)
+}
+
+$shotWifiPromo = Save-Screenshot "screenshot_wifi_voucher.png" {
+    param($g)
+    $dark = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#1E293B"))
+    $indigo = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#4338CA"))
+    $muted = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#475569"))
+    $white = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::White)
+    $soft = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#EEF2FF"))
+
+    Draw-RoundedRect $g $white 40 160 820 820 36
+    Draw-RoundedRect $g $soft 80 210 340 56 28
+    $g.DrawString("GUEST ACCESS PASS", (New-Object System.Drawing.Font("Segoe UI", 18, [System.Drawing.FontStyle]::Bold)), $indigo, 106, 223)
+    $g.DrawString("CoWork Studio Loft", (New-Object System.Drawing.Font("Segoe UI", 34, [System.Drawing.FontStyle]::Bold)), $dark, 80, 310)
+    $g.DrawString("Wi-Fi Network: LoftGuest_5G", (New-Object System.Drawing.Font("Segoe UI", 24, [System.Drawing.FontStyle]::Bold)), $dark, 80, 410)
+    $g.DrawString("Password: coffee-table-42", (New-Object System.Drawing.Font("Segoe UI", 26, [System.Drawing.FontStyle]::Bold)), $indigo, 80, 485)
+    $g.DrawString("Door Entry PIN: 7391#", (New-Object System.Drawing.Font("Segoe UI", 24)), $dark, 80, 580)
+    $g.DrawString("Valid through Dec 31, 2026", (New-Object System.Drawing.Font("Segoe UI", 20)), $muted, 80, 665)
+}
+
 if ($GenerateOnly) {
     Write-Host "GenerateOnly mode complete."
     exit 0
@@ -143,9 +219,9 @@ if ($CleanOld) {
 
 & $adb shell "mkdir -p /sdcard/Pictures/RecallDemo /sdcard/Pictures/Screenshots"
 
-# Push photorealistic AI-generated demo assets (Camera/Gallery photos)
+# Push photorealistic AI-generated + Unsplash open-license stock photos
 if (Test-Path $demoAssetsDir) {
-    Get-ChildItem $demoAssetsDir -File | ForEach-Object {
+    Get-ChildItem $demoAssetsDir -Recurse -File | Where-Object { $_.Extension -match "\.(jpg|jpeg|png)$" } | ForEach-Object {
         $remote = "/sdcard/Pictures/RecallDemo/$($_.Name)"
         Write-Host "Pushing $($_.Name) -> $remote"
         & $adb push $_.FullName $remote | Out-Null
@@ -154,7 +230,16 @@ if (Test-Path $demoAssetsDir) {
 }
 
 # Push crisp mobile screenshots
-$shots = @($shotOrderHeadphones, $shotPriceSneakers, $shotPriceEspresso, $shotOrderConcert)
+$shots = @(
+    $shotOrderHeadphones,
+    $shotPriceSneakers,
+    $shotPriceEspresso,
+    $shotOrderConcert,
+    $shotFlightPass,
+    $shotHotelBooking,
+    $shotSkincarePrice,
+    $shotWifiPromo
+)
 foreach ($s in $shots) {
     $name = Split-Path -Leaf $s
     $remote = "/sdcard/Pictures/Screenshots/$name"

@@ -16,7 +16,7 @@ object Prompts {
         appendLine("""  "tags": ["3 to 6 short lowercase keywords"],""")
         appendLine("""  "merchant": "store/brand/pharmacy name or null",""")
         appendLine("""  "orderNumber": "order or tracking ID or null",""")
-        appendLine("""  "extractedPrice": "price with currency symbol or null",""")
+        appendLine("""  "extractedPrice": "real non-zero price with currency symbol, or null if no real non-zero price is visible (never '0.00' or '$0.00')",""")
         appendLine("""  "garmentType": "if clothing: shirt/top/jacket/dress/pants/shoes/etc else null",""")
         appendLine("""  "garmentColor": "if clothing: primary color else null",""")
         appendLine("""  "garmentStyle": "if clothing: brief style/fabric else null"""")

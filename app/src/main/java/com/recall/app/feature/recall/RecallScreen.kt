@@ -60,7 +60,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -339,12 +342,25 @@ fun RecallScreen(
         }
     }
 
-    // Photo Detail Modal Bottom Sheet
+    // Full-Screen Zoomable Photo Viewer -> Detail Modal Bottom Sheet
     uiState.selectedPhoto?.let { selected ->
-        PhotoDetailSheet(
+        var showDetailSheet by rememberSaveable(selected.mediaStoreId) { mutableStateOf(false) }
+
+        PhotoViewerDialog(
             photo = selected,
-            onDismiss = { viewModel.selectPhoto(null) }
+            onDismiss = {
+                showDetailSheet = false
+                viewModel.selectPhoto(null)
+            },
+            onOpenDetails = { showDetailSheet = true }
         )
+
+        if (showDetailSheet) {
+            PhotoDetailSheet(
+                photo = selected,
+                onDismiss = { showDetailSheet = false }
+            )
+        }
     }
 }
 

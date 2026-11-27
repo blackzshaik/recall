@@ -34,8 +34,9 @@ fun PhotoThumbCard(
 ) {
     val imageUri = remember(photo.contentUri) { Uri.parse(photo.contentUri) }
     val subtleHighlight = remember(photo.extractedPrice, photo.orderNumber) {
+        val displayPrice = photo.extractedPrice.toNonZeroPriceOrNull()
         when {
-            !photo.extractedPrice.isNullOrBlank() -> photo.extractedPrice.trim()
+            displayPrice != null -> displayPrice
             !photo.orderNumber.isNullOrBlank() -> {
                 val raw = photo.orderNumber.trim()
                 if (raw.startsWith("#")) raw else "#$raw"

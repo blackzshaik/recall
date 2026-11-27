@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.recall.app.core.model.IndexedPhoto
+import com.recall.app.core.ui.components.toNonZeroPriceOrNull
 import java.util.concurrent.TimeUnit
 
 private val STALE_THRESHOLDS = listOf(
@@ -342,7 +343,7 @@ private fun StaleScreenshotRow(
                     photo.merchant?.takeIf { it.isNotBlank() }?.let { merchant ->
                         MetadataMiniChip(text = merchant)
                     }
-                    photo.extractedPrice?.takeIf { it.isNotBlank() }?.let { price ->
+                    photo.extractedPrice.toNonZeroPriceOrNull()?.let { price ->
                         MetadataMiniChip(text = price)
                     }
                     photo.orderNumber?.takeIf { it.isNotBlank() }?.let { order ->
