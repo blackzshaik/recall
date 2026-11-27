@@ -1,10 +1,14 @@
 package com.recall.app.feature.snap
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,7 +40,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Checkroom
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
@@ -282,7 +288,8 @@ fun SnapScreen(
                         snappedBitmap = snappedBitmap,
                         isAnalyzing = uiState.isAnalyzing,
                         attributes = uiState.garmentAttributes,
-                        analysisSource = uiState.analysisSource
+                        analysisSource = uiState.analysisSource,
+                        analysisLatencyMs = uiState.analysisLatencyMs
                     )
                 }
 
@@ -292,7 +299,8 @@ fun SnapScreen(
                         WardrobeVerdictCard(
                             isAnalyzing = uiState.isAnalyzing,
                             verdict = uiState.comparisonVerdict,
-                            source = uiState.comparisonSource
+                            source = uiState.comparisonSource,
+                            latencyMs = uiState.comparisonLatencyMs
                         )
                     }
                 }
@@ -318,6 +326,7 @@ fun SnapScreen(
                         isGenerating = uiState.isGeneratingTryOn,
                         tryOnResult = uiState.tryOnResult,
                         tryOnSource = uiState.tryOnSource,
+                        tryOnLatencyMs = uiState.tryOnLatencyMs,
                         onTryOnClick = {
                             val savedUri = uiState.referencePersonUri
                             if (savedUri.isNullOrBlank()) {
@@ -372,7 +381,8 @@ private fun SnappedGarmentAnalysisCard(
     snappedBitmap: Bitmap,
     isAnalyzing: Boolean,
     attributes: GarmentAttributes?,
-    analysisSource: InferenceSource?
+    analysisSource: InferenceSource?,
+    analysisLatencyMs: Long?
 ) {
     val imageBitmap = remember(snappedBitmap) { snappedBitmap.asImageBitmap() }
 
@@ -415,7 +425,10 @@ private fun SnappedGarmentAnalysisCard(
                     )
 
                     if (analysisSource != null) {
-                        InferenceBadge(source = analysisSource)
+                        InferenceBadge(
+                            source = analysisSource,
+                            latencyMs = analysisLatencyMs
+                        )
                     }
 
                     if (attributes != null && attributes.description.isNotBlank()) {
@@ -478,7 +491,8 @@ private fun SnappedGarmentAnalysisCard(
 private fun WardrobeVerdictCard(
     isAnalyzing: Boolean,
     verdict: String?,
-    source: InferenceSource?
+    source: InferenceSource?,
+    latencyMs: Long?
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -517,7 +531,10 @@ private fun WardrobeVerdictCard(
                 }
 
                 if (source != null) {
-                    InferenceBadge(source = source)
+                    InferenceBadge(
+                        source = source,
+                        latencyMs = latencyMs
+                    )
                 }
             }
 
@@ -695,10 +712,16 @@ private fun VirtualTryOnSection(
     isGenerating: Boolean,
     tryOnResult: TryOnResult?,
     tryOnSource: InferenceSource?,
+    tryOnLatencyMs: Long?,
     onTryOnClick: () -> Unit,
     onChangePersonPhotoClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showAfter by remember(tryOnResult) { mutableStateOf(true) }
+    var isSavingLook by remember(tryOnResult) { mutableStateOf(false) }
+    var savedLookToGallery by remember(tryOnResult) { mutableStateOf(false) }
+    var saveLookError by remember(tryOnResult) { mutableStateOf<String?>(null) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -736,7 +759,8 @@ private fun VirtualTryOnSection(
                 }
 
                 InferenceBadge(
-                    source = tryOnSource ?: InferenceSource.CLOUD_STUDIO
+                    source = tryOnSource ?: InferenceSource.CLOUD_STUDIO,
+                    latencyMs = tryOnLatencyMs
                 )
             }
 
@@ -889,9 +913,75 @@ private fun VirtualTryOnSection(
 
                         InferenceBadge(
                             source = tryOnSource ?: InferenceSource.CLOUD_STUDIO,
+                            latencyMs = tryOnLatencyMs,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(10.dp)
+                        )
+                    }
+
+                    FilledTonalButton(
+                        onClick = {
+                            if (isSavingLook || savedLookToGallery) return@FilledTonalButton
+                            scope.launch {
+                                isSavingLook = true
+                                saveLookError = null
+                                val saved = withContext(Dispatchers.IO) {
+                                    saveTryOnBitmapToGallery(context, generatedBitmap)
+                                }
+                                isSavingLook = false
+                                if (saved) {
+                                    savedLookToGallery = true
+                                } else {
+                                    saveLookError = "Could not save look to Gallery. Please try again."
+                                }
+                            }
+                        },
+                        enabled = !isSavingLook && !savedLookToGallery,
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        when {
+                            isSavingLook -> {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Saving…")
+                            }
+                            savedLookToGallery -> {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Saved to Gallery ✓",
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            else -> {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Save Look",
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+
+                    saveLookError?.let { err ->
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
                         )
                     }
 
@@ -1017,4 +1107,44 @@ private fun decodeBitmapFromUri(
             }
         }
     }.getOrNull()
+}
+
+private fun saveTryOnBitmapToGallery(
+    context: Context,
+    bitmap: Bitmap
+): Boolean {
+    val resolver = context.contentResolver
+    val filename = "Recall_TryOn_${System.currentTimeMillis()}.png"
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, filename)
+        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            put(
+                MediaStore.Images.Media.RELATIVE_PATH,
+                "${Environment.DIRECTORY_PICTURES}/RecallTryOn"
+            )
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+    }
+
+    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+    return runCatching {
+        val written = resolver.openOutputStream(uri)?.use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        } ?: false
+        if (!written) {
+            resolver.delete(uri, null, null)
+            return false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val completeValues = ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 0)
+            }
+            resolver.update(uri, completeValues, null, null)
+        }
+        true
+    }.getOrElse {
+        runCatching { resolver.delete(uri, null, null) }
+        false
+    }
 }

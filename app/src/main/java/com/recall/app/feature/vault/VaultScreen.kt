@@ -70,6 +70,7 @@ fun VaultScreen(
     onTriggerRescan: () -> Unit,
     onRequestDeleteMedia: (List<String>, List<Long>) -> Unit,
     onNavigateBack: () -> Unit,
+    onCategoryClick: (PhotoCategory) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val allPhotos by viewModel.allPhotos.collectAsStateWithLifecycle()
@@ -213,7 +214,8 @@ fun VaultScreen(
                 item(key = "category_breakdown", contentType = "category_breakdown") {
                     CollectionsCard(
                         totalCount = allPhotos.size,
-                        categoryCounts = categoryCounts
+                        categoryCounts = categoryCounts,
+                        onCategoryClick = onCategoryClick
                     )
                 }
             }
@@ -320,7 +322,8 @@ private fun ReferencePhotoCard(
 @Composable
 private fun CollectionsCard(
     totalCount: Int,
-    categoryCounts: Map<PhotoCategory, Int>
+    categoryCounts: Map<PhotoCategory, Int>,
+    onCategoryClick: (PhotoCategory) -> Unit
 ) {
     val rows = listOf(
         listOf(
@@ -384,6 +387,7 @@ private fun CollectionsCard(
                                 label = spec.pluralLabel,
                                 count = count,
                                 icon = spec.icon,
+                                onClick = { onCategoryClick(spec.category) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -405,9 +409,11 @@ private fun CategoryCountTile(
     label: String,
     count: Int,
     icon: ImageVector,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
+        onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)

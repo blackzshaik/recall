@@ -32,13 +32,15 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        manifestPlaceholders["firebaseAppCheckDebugSecret"] = appCheckDebugToken
         if (appCheckDebugToken.isNotEmpty()) {
             testInstrumentationRunnerArguments["firebaseAppCheckDebugSecret"] = appCheckDebugToken
         }
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["firebaseAppCheckDebugSecret"] = appCheckDebugToken
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -85,6 +87,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
@@ -104,7 +107,7 @@ dependencies {
     implementation(libs.firebase.ai)
     implementation(libs.firebase.ai.ondevice)
     implementation(libs.firebase.appcheck.playintegrity)
-    implementation(libs.firebase.appcheck.debug)
+    debugImplementation(libs.firebase.appcheck.debug)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
@@ -112,4 +115,11 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }

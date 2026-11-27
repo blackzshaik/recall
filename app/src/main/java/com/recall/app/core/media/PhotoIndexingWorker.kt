@@ -93,7 +93,7 @@ class PhotoIndexingWorker(
 
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 UNIQUE_CONTENT_TRIGGER_WORK_NAME,
-                ExistingWorkPolicy.KEEP,
+                ExistingWorkPolicy.APPEND_OR_REPLACE,
                 request
             )
         }

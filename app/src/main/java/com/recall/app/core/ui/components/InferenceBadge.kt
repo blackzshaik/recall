@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.recall.app.core.model.InferenceSource
+import java.util.Locale
 
 @Composable
 fun InferenceBadge(
@@ -51,8 +52,8 @@ fun InferenceBadge(
         InferenceSource.LOCAL_OCR_ONLY -> "📱 On-Device"
     }
 
-    val label = if (latencyMs != null && latencyMs > 0) {
-        "$consumerLabel · ${latencyMs}ms"
+    val label = if (latencyMs != null && latencyMs > 0L) {
+        "$consumerLabel · ${formatLatency(latencyMs)}"
     } else {
         consumerLabel
     }
@@ -69,5 +70,13 @@ fun InferenceBadge(
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
         )
+    }
+}
+
+private fun formatLatency(latencyMs: Long): String {
+    return if (latencyMs < 1_000L) {
+        "${latencyMs}ms"
+    } else {
+        String.format(Locale.US, "%.1fs", latencyMs / 1000.0)
     }
 }

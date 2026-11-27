@@ -41,6 +41,6 @@ class PreferencesStore(context: Context) {
         private const val KEY_REFERENCE_PERSON_URI = "reference_person_photo_uri"
         private const val KEY_STALE_DAYS_THRESHOLD = "stale_days_threshold"
         private const val KEY_INITIAL_SCAN_DONE = "has_completed_initial_scan"
-        const val DEFAULT_STALE_DAYS = 30
+        const val DEFAULT_STALE_DAYS = 7
     }
 }

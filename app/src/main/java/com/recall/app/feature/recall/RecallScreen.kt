@@ -342,23 +342,23 @@ fun RecallScreen(
         }
     }
 
-    // Full-Screen Zoomable Photo Viewer -> Detail Modal Bottom Sheet
+    // Full-Screen Zoomable Photo Viewer <-> Detail Modal Bottom Sheet (mutually exclusive windows)
     uiState.selectedPhoto?.let { selected ->
         var showDetailSheet by rememberSaveable(selected.mediaStoreId) { mutableStateOf(false) }
-
-        PhotoViewerDialog(
-            photo = selected,
-            onDismiss = {
-                showDetailSheet = false
-                viewModel.selectPhoto(null)
-            },
-            onOpenDetails = { showDetailSheet = true }
-        )
 
         if (showDetailSheet) {
             PhotoDetailSheet(
                 photo = selected,
                 onDismiss = { showDetailSheet = false }
+            )
+        } else {
+            PhotoViewerDialog(
+                photo = selected,
+                onDismiss = {
+                    showDetailSheet = false
+                    viewModel.selectPhoto(null)
+                },
+                onOpenDetails = { showDetailSheet = true }
             )
         }
     }
@@ -555,7 +555,10 @@ private fun QaAnswerCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                InferenceBadge(source = qaAnswer.source)
+                InferenceBadge(
+                    source = qaAnswer.source,
+                    latencyMs = qaAnswer.latencyMs
+                )
 
                 IconButton(
                     onClick = onDismiss,

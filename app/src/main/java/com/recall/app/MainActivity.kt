@@ -234,7 +234,11 @@ fun RecallAppShell(container: RecallContainer) {
                 indexingStatusText = indexingStatusText,
                 onTriggerRescan = triggerScan,
                 onRequestDeleteMedia = handleRequestDeleteMedia,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onCategoryClick = { category ->
+                    recallViewModel.onCategorySelected(category)
+                    navController.popBackStack()
+                }
             )
         }
     }

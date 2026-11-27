@@ -185,13 +185,4 @@ class RecallViewModel(
         val selectedPhoto: IndexedPhoto?,
         val errorMessage: String?
     )
-
-    companion object {
-        val QUICK_PROMPTS: List<String> = listOf(
-            "Find my prescription & dosage",
-            "My latest order number",
-            "Saved product prices",
-            "Show my wardrobe tops"
-        )
-    }
 }

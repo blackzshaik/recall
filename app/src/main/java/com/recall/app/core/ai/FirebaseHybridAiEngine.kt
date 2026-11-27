@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.ai.DownloadStatus
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.InferenceSource as FirebaseInferenceSource
@@ -22,13 +23,19 @@ import com.google.firebase.ai.type.generationConfig
 import com.recall.app.core.model.IndexedPhoto
 import com.recall.app.core.model.InferenceSource
 import com.recall.app.core.model.PhotoCategory
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.net.ConnectException
+import java.net.UnknownHostException
+import java.util.concurrent.atomic.AtomicBoolean
 
 @OptIn(PublicPreviewAPI::class)
 class FirebaseHybridAiEngine : HybridAiEngine {
@@ -44,16 +51,15 @@ class FirebaseHybridAiEngine : HybridAiEngine {
     )
     override val telemetry: StateFlow<HybridTelemetry> = _telemetry.asStateFlow()
 
-    private fun isFirebaseReady(): Boolean =
-        runCatching { FirebaseApp.getApps(FirebaseApp.getInstance().applicationContext).isNotEmpty() }
-            .getOrDefault(false)
+    private val downloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val nanoDownloadInFlight = AtomicBoolean(false)
 
-    private fun buildHybridModel(): GenerativeModel {
+    private val hybridModel: GenerativeModel by lazy {
         val ai = Firebase.ai(
             backend = GenerativeBackend.googleAI(),
             useLimitedUseAppCheckTokens = true
         )
-        return ai.generativeModel(
+        ai.generativeModel(
             modelName = AiModels.HYBRID_TEXT_MODEL,
             generationConfig = generationConfig {
                 temperature = 0.2f
@@ -62,18 +68,23 @@ class FirebaseHybridAiEngine : HybridAiEngine {
         )
     }
 
-    private fun buildCloudImageModel(): GenerativeModel {
+    private val cloudImageModel: GenerativeModel by lazy {
         val ai = Firebase.ai(
             backend = GenerativeBackend.googleAI(),
             useLimitedUseAppCheckTokens = true
         )
-        return ai.generativeModel(
+        ai.generativeModel(
             modelName = AiModels.CLOUD_IMAGE_MODEL,
             generationConfig = generationConfig {
                 responseModalities = listOf(ResponseModality.TEXT, ResponseModality.IMAGE)
-            }
+            },
+            onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_IN_CLOUD)
         )
     }
+
+    private fun isFirebaseReady(): Boolean =
+        runCatching { FirebaseApp.getApps(FirebaseApp.getInstance().applicationContext).isNotEmpty() }
+            .getOrDefault(false)
 
     override suspend fun checkOnDeviceAvailability(): Boolean = withContext(Dispatchers.IO) {
         if (!isFirebaseReady()) {
@@ -81,7 +92,33 @@ class FirebaseHybridAiEngine : HybridAiEngine {
             return@withContext false
         }
         val available = runCatching {
-            val status = buildHybridModel().onDeviceExtension?.checkStatus()
+            val extension = hybridModel.onDeviceExtension
+            val status = extension?.checkStatus()
+            if (status == OnDeviceModelStatus.DOWNLOADABLE &&
+                nanoDownloadInFlight.compareAndSet(false, true)
+            ) {
+                Log.i(TAG, "Gemini Nano is DOWNLOADABLE; triggering background download.")
+                downloadScope.launch {
+                    try {
+                        extension.download().collect { downloadStatus ->
+                            when (downloadStatus) {
+                                is DownloadStatus.DownloadCompleted -> {
+                                    Log.i(TAG, "Gemini Nano download completed.")
+                                    _telemetry.update { it.copy(onDeviceAvailable = true) }
+                                }
+                                is DownloadStatus.DownloadFailed -> {
+                                    Log.w(TAG, "Gemini Nano download failed: $downloadStatus")
+                                }
+                                else -> Unit
+                            }
+                        }
+                    } catch (err: Exception) {
+                        Log.w(TAG, "Gemini Nano background download interrupted", err)
+                    } finally {
+                        nanoDownloadInFlight.set(false)
+                    }
+                }
+            }
             status == OnDeviceModelStatus.AVAILABLE
         }.getOrDefault(false)
 
@@ -105,14 +142,17 @@ class FirebaseHybridAiEngine : HybridAiEngine {
         }
 
         val response = runCatching {
-            val model = buildHybridModel()
             val prompt = Prompts.photoIndexPrompt(ocrText, isScreenshot)
-            model.generateContent(
-                content {
-                    image(bitmap)
-                    text(prompt)
-                }
-            )
+            if (shouldUseTextOnlyIndexing(ocrText, isScreenshot)) {
+                hybridModel.generateContent(prompt)
+            } else {
+                hybridModel.generateContent(
+                    content {
+                        image(bitmap)
+                        text(prompt)
+                    }
+                )
+            }
         }.onFailure { err ->
             Log.w(TAG, "Hybrid photo analysis failed, using local OCR heuristics", err)
         }.getOrNull()
@@ -158,8 +198,7 @@ class FirebaseHybridAiEngine : HybridAiEngine {
         }
 
         val response = runCatching {
-            val model = buildHybridModel()
-            model.generateContent(Prompts.memoryQaPrompt(query, candidates))
+            hybridModel.generateContent(Prompts.memoryQaPrompt(query, candidates))
         }.onFailure { err ->
             Log.w(TAG, "Hybrid memory Q&A failed, falling back to local summary", err)
         }.getOrNull()
@@ -193,8 +232,7 @@ class FirebaseHybridAiEngine : HybridAiEngine {
             }
 
             val response = runCatching {
-                val model = buildHybridModel()
-                model.generateContent(
+                hybridModel.generateContent(
                     content {
                         image(bitmap)
                         text(Prompts.garmentAnalysisPrompt())
@@ -244,8 +282,7 @@ class FirebaseHybridAiEngine : HybridAiEngine {
         }
 
         val response = runCatching {
-            val model = buildHybridModel()
-            model.generateContent(Prompts.compareGarmentPrompt(snapped, matches))
+            hybridModel.generateContent(Prompts.compareGarmentPrompt(snapped, matches))
         }.onFailure { err ->
             Log.w(TAG, "Garment comparison failed", err)
         }.getOrNull()
@@ -288,8 +325,7 @@ class FirebaseHybridAiEngine : HybridAiEngine {
         }
 
         val result = runCatching {
-            val model = buildCloudImageModel()
-            val response = model.generateContent(
+            val response = cloudImageModel.generateContent(
                 content {
                     image(personBitmap)
                     image(garmentBitmap)
@@ -311,20 +347,23 @@ class FirebaseHybridAiEngine : HybridAiEngine {
         }.getOrElse { err ->
             Log.w(TAG, "Cloud Virtual Try-On failed", err)
             val msg = err.message.orEmpty()
-            val blazeRequired = msg.contains("billing", ignoreCase = true) ||
-                msg.contains("quota", ignoreCase = true) ||
-                msg.contains("403", ignoreCase = true) ||
-                msg.contains("429", ignoreCase = true) ||
-                msg.contains("PERMISSION_DENIED", ignoreCase = true) ||
-                msg.contains("RESOURCE_EXHAUSTED", ignoreCase = true)
+            val isOffline = isNetworkError(err)
+            val blazeRequired = !isOffline && (
+                msg.contains("billing", ignoreCase = true) ||
+                    msg.contains("quota", ignoreCase = true) ||
+                    msg.contains("403", ignoreCase = true) ||
+                    msg.contains("429", ignoreCase = true) ||
+                    msg.contains("PERMISSION_DENIED", ignoreCase = true) ||
+                    msg.contains("RESOURCE_EXHAUSTED", ignoreCase = true)
+                )
             TryOnResult(
                 generatedBitmap = null,
                 caption = null,
                 requiresBlazeUpgrade = blazeRequired,
-                errorMessage = if (blazeRequired) {
-                    "Virtual Try-On (${AiModels.CLOUD_IMAGE_MODEL}) requires a Firebase Blaze billing plan or active AI Logic quota."
-                } else {
-                    "Virtual Try-On failed: ${msg.ifBlank { err.javaClass.simpleName }}"
+                errorMessage = when {
+                    isOffline -> "You're offline — Cloud Virtual Try-On needs an internet connection. Your private Wardrobe Match still works locally!"
+                    blazeRequired -> "Virtual Try-On (${AiModels.CLOUD_IMAGE_MODEL}) requires a Firebase Blaze billing plan or active AI Logic quota."
+                    else -> "Virtual Try-On failed: ${msg.ifBlank { err.javaClass.simpleName }}"
                 }
             )
         }
@@ -503,8 +542,31 @@ class FirebaseHybridAiEngine : HybridAiEngine {
         return value.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
     }
 
+    private fun shouldUseTextOnlyIndexing(ocrText: String, isScreenshot: Boolean): Boolean {
+        val trimmed = ocrText.trim()
+        if (trimmed.length < TEXT_ONLY_OCR_MIN_CHARS) return false
+        if (isScreenshot) return true
+        val lower = trimmed.lowercase()
+        return TEXT_ONLY_DOC_KEYWORDS.any { lower.contains(it) }
+    }
+
+    private fun isNetworkError(throwable: Throwable): Boolean {
+        return generateSequence(throwable) { it.cause }.any { err ->
+            err is UnknownHostException ||
+                err is ConnectException ||
+                err.message.orEmpty().contains("Unable to resolve host", ignoreCase = true) ||
+                err.message.orEmpty().contains("network", ignoreCase = true)
+        }
+    }
+
     companion object {
         private const val TAG = "FirebaseHybridAiEngine"
+        private const val TEXT_ONLY_OCR_MIN_CHARS = 60
+        private val TEXT_ONLY_DOC_KEYWORDS = listOf(
+            "rx", "mg", "dosage", "tablet", "capsule", "prescription", "pharmacy", "refill",
+            "receipt", "subtotal", "tax", "total due", "order", "invoice", "tracking",
+            "delivered", "shipped", "confirmation"
+        )
 
         internal fun sanitizePrice(raw: String?): String? {
             val trimmed = raw?.trim() ?: return null

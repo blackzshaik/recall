@@ -240,11 +240,18 @@ $shots = @(
     $shotSkincarePrice,
     $shotWifiPromo
 )
+$staleDateStamp = (Get-Date).AddDays(-14).ToString("yyyyMMddHHmm.ss")
+$staleShotNames = @("screenshot_order_headphones.png", "screenshot_price_sneakers.png")
+
 foreach ($s in $shots) {
     $name = Split-Path -Leaf $s
     $remote = "/sdcard/Pictures/Screenshots/$name"
     Write-Host "Pushing $name -> $remote"
     & $adb push $s $remote | Out-Null
+    if ($staleShotNames -contains $name) {
+        Write-Host "  Backdating $name by 14 days ($staleDateStamp) for Stale Cleanup demo"
+        & $adb shell "touch -t $staleDateStamp $remote" | Out-Null
+    }
     & $adb shell "am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$remote" | Out-Null
 }
 

@@ -14,10 +14,11 @@
 bin/
 gen/
 out/
-release/
+/release/
 
-# Gradle files
+# Gradle & Kotlin build caches
 .gradle/
+.kotlin/
 build/
 app/build/
 
@@ -30,6 +31,9 @@ google-services.json
 .firebase/
 firebase-debug*.log
 .firebaserc
+
+# Internal planning, prototypes & judge critique docs (kept local, excluded from git)
+docs/
 
 # IDE & local tooling
 .compositor/
