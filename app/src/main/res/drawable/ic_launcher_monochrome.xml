@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Back card subtle outline -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-12">
+        <path
+            android:pathData="M38,31 L70,31 A7,7 0 0,1 77,38 L77,70 A7,7 0 0,1 70,77 L38,77 A7,7 0 0,1 31,70 L31,38 A7,7 0 0,1 38,31 Z"
+            android:strokeColor="#80FFFFFF"
+            android:strokeWidth="2.4" />
+    </group>
+
+    <!-- Front card frame -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="9">
+        <path
+            android:pathData="M38,31 L70,31 A7,7 0 0,1 77,38 L77,70 A7,7 0 0,1 70,77 L38,77 A7,7 0 0,1 31,70 L31,38 A7,7 0 0,1 38,31 Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.2" />
+    </group>
+
+    <!-- Recall Loop -->
+    <path
+        android:pathData="M41.5,54 A12.5,12.5 0 1,0 48.13,42.96"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.8" />
+
+    <!-- Arrowhead -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43.4,45.3 L48.3,38.4 L51.1,46.4 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
+
+    <!-- Center Lens Dot -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,48.6 A5.4,5.4 0 1,0 54,59.4 A5.4,5.4 0 1,0 54,48.6 Z" />
+
+</vector>
