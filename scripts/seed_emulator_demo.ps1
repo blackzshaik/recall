@@ -65,7 +65,7 @@ $shotOrderHeadphones = Save-Screenshot "screenshot_order_headphones.png" {
     $g.DrawString("Order #RCL-98421", (New-Object System.Drawing.Font("Segoe UI", 26, [System.Drawing.FontStyle]::Bold)), $accent, 80, 415)
     $g.DrawString("SoundPeak QuietPro ANC Headphones", (New-Object System.Drawing.Font("Segoe UI", 24, [System.Drawing.FontStyle]::Regular)), $dark, 80, 490)
     $g.DrawString("Midnight Black  |  Qty: 1", (New-Object System.Drawing.Font("Segoe UI", 20)), $muted, 80, 545)
-    $g.DrawString("Total Paid: $189.00", (New-Object System.Drawing.Font("Segoe UI", 26, [System.Drawing.FontStyle]::Bold)), $dark, 80, 620)
+    $g.DrawString('Total Paid: $189.00', (New-Object System.Drawing.Font("Segoe UI", 26, [System.Drawing.FontStyle]::Bold)), $dark, 80, 620)
     $g.DrawString("Estimated Delivery: Nov 28, 2026", (New-Object System.Drawing.Font("Segoe UI", 20)), $muted, 80, 690)
 }
 
@@ -85,8 +85,8 @@ $shotPriceSneakers = Save-Screenshot "screenshot_price_sneakers.png" {
     $g.DrawString("PRICE DROP 24%", (New-Object System.Drawing.Font("Segoe UI", 17, [System.Drawing.FontStyle]::Bold)), $red, 102, 658)
     $g.DrawString("StrideLab CloudRunner Pro", (New-Object System.Drawing.Font("Segoe UI", 34, [System.Drawing.FontStyle]::Bold)), $dark, 80, 730)
     $g.DrawString("Running Sneakers - Ocean Blue", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 800)
-    $g.DrawString("$129.99", (New-Object System.Drawing.Font("Segoe UI", 52, [System.Drawing.FontStyle]::Bold)), $red, 80, 880)
-    $g.DrawString("Was $169.99  |  In Stock (Size 10)", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 995)
+    $g.DrawString('$129.99', (New-Object System.Drawing.Font("Segoe UI", 52, [System.Drawing.FontStyle]::Bold)), $red, 80, 880)
+    $g.DrawString('Was $169.99  |  In Stock (Size 10)', (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 995)
     $g.DrawString("Free 2-Day Express Shipping", (New-Object System.Drawing.Font("Segoe UI", 20)), $dark, 80, 1070)
 }
 
@@ -103,8 +103,8 @@ $shotPriceEspresso = Save-Screenshot "screenshot_price_espresso.png" {
     Draw-RoundedRect $g $white 40 560 820 620 36
     $g.DrawString("Breville Bambino Espresso Maker", (New-Object System.Drawing.Font("Segoe UI", 32, [System.Drawing.FontStyle]::Bold)), $dark, 80, 620)
     $g.DrawString("Brushed Stainless Steel", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 695)
-    $g.DrawString("$249.00", (New-Object System.Drawing.Font("Segoe UI", 52, [System.Drawing.FontStyle]::Bold)), $dark, 80, 780)
-    $g.DrawString("Lowest price in 30 days (Was $299.95)", (New-Object System.Drawing.Font("Segoe UI", 22)), $amber, 80, 895)
+    $g.DrawString('$249.00', (New-Object System.Drawing.Font("Segoe UI", 52, [System.Drawing.FontStyle]::Bold)), $dark, 80, 780)
+    $g.DrawString('Lowest price in 30 days (Was $299.95)', (New-Object System.Drawing.Font("Segoe UI", 22)), $amber, 80, 895)
     $g.DrawString("KitchenHub Online  |  4.8 Stars (2,410)", (New-Object System.Drawing.Font("Segoe UI", 20)), $muted, 80, 970)
 }
 
@@ -123,7 +123,7 @@ $shotOrderConcert = Save-Screenshot "screenshot_order_concert.png" {
     $g.DrawString("Indie Acoustic Night", (New-Object System.Drawing.Font("Segoe UI", 34, [System.Drawing.FontStyle]::Bold)), $dark, 80, 420)
     $g.DrawString("Section B  |  Row 4  |  Seats 11-12", (New-Object System.Drawing.Font("Segoe UI", 23)), $dark, 80, 500)
     $g.DrawString("Dec 12, 2026 at 7:30 PM", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 570)
-    $g.DrawString("Total Paid: $94.50", (New-Object System.Drawing.Font("Segoe UI", 26, [System.Drawing.FontStyle]::Bold)), $dark, 80, 660)
+    $g.DrawString('Total Paid: $94.50', (New-Object System.Drawing.Font("Segoe UI", 26, [System.Drawing.FontStyle]::Bold)), $dark, 80, 660)
 }
 
 $shotFlightPass = Save-Screenshot "screenshot_order_flight.png" {
@@ -143,7 +143,7 @@ $shotFlightPass = Save-Screenshot "screenshot_order_flight.png" {
     $g.DrawString("Flight SK 412  |  Gate B14  |  Seat 12A", (New-Object System.Drawing.Font("Segoe UI", 22)), $navy, 80, 495)
     $g.DrawString("Boarding: Dec 04, 2026 at 08:15 AM", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 565)
     $g.DrawString("Passenger: Alex Rivera", (New-Object System.Drawing.Font("Segoe UI", 22)), $navy, 80, 640)
-    $g.DrawString("Fare Paid: $214.00 (Round Trip)", (New-Object System.Drawing.Font("Segoe UI", 24, [System.Drawing.FontStyle]::Bold)), $blue, 80, 725)
+    $g.DrawString('Fare Paid: $214.00 (Round Trip)', (New-Object System.Drawing.Font("Segoe UI", 24, [System.Drawing.FontStyle]::Bold)), $blue, 80, 725)
 }
 
 $shotHotelBooking = Save-Screenshot "screenshot_order_hotel.png" {
@@ -163,7 +163,7 @@ $shotHotelBooking = Save-Screenshot "screenshot_order_hotel.png" {
     $g.DrawString("Downtown Seattle  |  2 Nights", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 465)
     $g.DrawString("Check-in: Dec 04 (3:00 PM)", (New-Object System.Drawing.Font("Segoe UI", 22)), $dark, 80, 540)
     $g.DrawString("Check-out: Dec 06 (11:00 AM)", (New-Object System.Drawing.Font("Segoe UI", 22)), $dark, 80, 600)
-    $g.DrawString("Total: $368.00  |  Free Cancellation", (New-Object System.Drawing.Font("Segoe UI", 24, [System.Drawing.FontStyle]::Bold)), $teal, 80, 695)
+    $g.DrawString('Total: $368.00  |  Free Cancellation', (New-Object System.Drawing.Font("Segoe UI", 24, [System.Drawing.FontStyle]::Bold)), $teal, 80, 695)
 }
 
 $shotSkincarePrice = Save-Screenshot "screenshot_price_skincare.png" {
@@ -179,8 +179,8 @@ $shotSkincarePrice = Save-Screenshot "screenshot_price_skincare.png" {
     Draw-RoundedRect $g $white 40 540 820 620 36
     $g.DrawString("Vitamin C + Ferulic Brightening Serum", (New-Object System.Drawing.Font("Segoe UI", 28, [System.Drawing.FontStyle]::Bold)), $dark, 80, 600)
     $g.DrawString("30ml Glass Dropper Bottle", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 675)
-    $g.DrawString("$42.50", (New-Object System.Drawing.Font("Segoe UI", 52, [System.Drawing.FontStyle]::Bold)), $rose, 80, 760)
-    $g.DrawString("Holiday Sale (Regular $58.00)", (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 875)
+    $g.DrawString('$42.50', (New-Object System.Drawing.Font("Segoe UI", 52, [System.Drawing.FontStyle]::Bold)), $rose, 80, 760)
+    $g.DrawString('Holiday Sale (Regular $58.00)', (New-Object System.Drawing.Font("Segoe UI", 22)), $muted, 80, 875)
     $g.DrawString("Promo Code: GLOW25 at checkout", (New-Object System.Drawing.Font("Segoe UI", 22, [System.Drawing.FontStyle]::Bold)), $dark, 80, 950)
 }
 

@@ -9,11 +9,19 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +54,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoLibrary
@@ -83,9 +92,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -98,6 +112,7 @@ import com.recall.app.core.model.IndexedPhoto
 import com.recall.app.core.model.PhotoCategory
 import com.recall.app.core.ui.components.InferenceBadge
 import com.recall.app.core.ui.components.PhotoThumbCard
+import com.recall.app.core.ui.components.rememberIsOffline
 
 private data class CategoryFilterOption(
     val category: PhotoCategory?,
@@ -130,6 +145,17 @@ fun RecallScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
+    @Suppress("DEPRECATION")
+    val clipboardManager = LocalClipboardManager.current
+    val haptic = LocalHapticFeedback.current
+    val isOffline by rememberIsOffline()
+
+    var lastQaAnswer by remember { mutableStateOf<QaAnswer?>(null) }
+    if (uiState.qaAnswer != null) {
+        lastQaAnswer = uiState.qaAnswer
+    }
+    val qaVisibilityState = remember { MutableTransitionState(false) }
+    qaVisibilityState.targetState = uiState.qaAnswer != null
 
     val voiceSearchLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -273,20 +299,37 @@ fun RecallScreen(
             )
         }
     ) { innerPadding ->
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 4.dp,
-                bottom = 16.dp
-            ),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(innerPadding)
         ) {
+            AnimatedVisibility(
+                visible = isOffline,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                OfflineStatusPill(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 4.dp,
+                    bottom = 16.dp
+                ),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
             // Optional compact category filter row when library has photos
             if (uiState.totalIndexedCount > 0) {
                 item(
@@ -367,18 +410,36 @@ fun RecallScreen(
                 }
             }
 
-            // Sleek AI Answer Card
-            uiState.qaAnswer?.let { answer ->
+            // Sleek AI Answer Card with smooth enter/exit animation
+            if (uiState.qaAnswer != null || !qaVisibilityState.isIdle || qaVisibilityState.currentState) {
                 item(
                     key = "recall_qa_answer",
                     span = { GridItemSpan(maxLineSpan) },
                     contentType = "qa_answer"
                 ) {
-                    QaAnswerCard(
-                        qaAnswer = answer,
-                        onPhotoClick = viewModel::selectPhoto,
-                        onDismiss = viewModel::dismissQaAnswer
-                    )
+                    AnimatedVisibility(
+                        visibleState = qaVisibilityState,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically()
+                    ) {
+                        val answer = uiState.qaAnswer ?: lastQaAnswer
+                        if (answer != null) {
+                            QaAnswerCard(
+                                qaAnswer = answer,
+                                onPhotoClick = viewModel::selectPhoto,
+                                onCopyAnswer = {
+                                    clipboardManager.setText(AnnotatedString(answer.answer))
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    Toast.makeText(
+                                        context,
+                                        "Copied answer",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                },
+                                onDismiss = viewModel::dismissQaAnswer
+                            )
+                        }
+                    }
                 }
             }
 
@@ -416,10 +477,12 @@ fun RecallScreen(
                 ) { photo ->
                     PhotoThumbCard(
                         photo = photo,
-                        onClick = { viewModel.selectPhoto(photo) }
+                        onClick = { viewModel.selectPhoto(photo) },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }
+        }
         }
         }
 
@@ -620,7 +683,46 @@ private fun BottomAskAndSnapBar(
 }
 
 @Composable
+private fun OfflineStatusPill(
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f)
+        )
+    ) {
+        Text(
+            text = "✈️ Offline · Local search & OCR active",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 7.dp)
+        )
+    }
+}
+
+@Composable
 private fun AiThinkingCard() {
+    val infiniteTransition = rememberInfiniteTransition(label = "ai_thinking_pulse")
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "ai_thinking_alpha"
+    )
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -631,7 +733,9 @@ private fun AiThinkingCard() {
         )
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .padding(16.dp)
+                .graphicsLayer { alpha = pulseAlpha },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -641,7 +745,7 @@ private fun AiThinkingCard() {
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "Looking through your photos…",
+                text = "Searching your memories…",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
@@ -654,6 +758,7 @@ private fun AiThinkingCard() {
 private fun QaAnswerCard(
     qaAnswer: QaAnswer,
     onPhotoClick: (IndexedPhoto) -> Unit,
+    onCopyAnswer: () -> Unit,
     onDismiss: () -> Unit
 ) {
     Card(
@@ -683,16 +788,33 @@ private fun QaAnswerCard(
                     latencyMs = qaAnswer.latencyMs
                 )
 
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(28.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Dismiss answer",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    IconButton(
+                        onClick = onCopyAnswer,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = "Copy answer",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Dismiss answer",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 

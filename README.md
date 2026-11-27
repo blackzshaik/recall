@@ -6,6 +6,14 @@
 
 ---
 
+## App Showcase
+
+| Recall Home & Voice Search | Full-Screen Zoom & Adaptive Blur Banner | Library & Tidy Old Screenshots | Hybrid AI Telemetry (⚙️ Sheet) |
+| :---: | :---: | :---: | :---: |
+| ![Recall Home](assets/screenshots/01_recall_home.png) | ![Photo Viewer](assets/screenshots/02_photo_viewer.png) | ![Library & Cleanup](assets/screenshots/03_library_cleanup.png) | ![Hybrid AI Engine](assets/screenshots/04_hybrid_engine.png) |
+
+---
+
 ## Core Capabilities
 
 | Pillar | What It Does | Hybrid AI Routing |

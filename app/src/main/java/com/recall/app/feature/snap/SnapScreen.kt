@@ -13,9 +13,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +53,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -80,11 +88,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.recall.app.core.ai.GarmentAttributes
@@ -92,6 +104,8 @@ import com.recall.app.core.ai.TryOnResult
 import com.recall.app.core.model.IndexedPhoto
 import com.recall.app.core.model.InferenceSource
 import com.recall.app.core.ui.components.InferenceBadge
+import java.io.File
+import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -717,9 +731,11 @@ private fun VirtualTryOnSection(
     onChangePersonPhotoClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var showAfter by remember(tryOnResult) { mutableStateOf(true) }
     var isSavingLook by remember(tryOnResult) { mutableStateOf(false) }
+    var isSharingLook by remember(tryOnResult) { mutableStateOf(false) }
     var savedLookToGallery by remember(tryOnResult) { mutableStateOf(false) }
     var saveLookError by remember(tryOnResult) { mutableStateOf<String?>(null) }
 
@@ -764,7 +780,7 @@ private fun VirtualTryOnSection(
                 )
             }
 
-            // Saved "Me" reference photo row
+            // Saved "Me" reference photo preview right above Try-On CTA
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -777,11 +793,16 @@ private fun VirtualTryOnSection(
                 if (!referencePersonUri.isNullOrBlank()) {
                     AsyncImage(
                         model = Uri.parse(referencePersonUri),
-                        contentDescription = "Your try-on photo",
+                        contentDescription = "Your saved photo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
+                            .border(
+                                width = 1.5.dp,
+                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f),
+                                shape = CircleShape
+                            )
                     )
                 } else {
                     Surface(
@@ -801,13 +822,17 @@ private fun VirtualTryOnSection(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (referencePersonUri != null) "Your Try-On Photo" else "Add a Photo of You",
+                        text = if (!referencePersonUri.isNullOrBlank()) {
+                            "Using your saved photo"
+                        } else {
+                            "Add a Photo of You"
+                        },
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = if (referencePersonUri != null) {
-                            "Ready to preview this outfit"
+                        text = if (!referencePersonUri.isNullOrBlank()) {
+                            "Ready for instant try-on"
                         } else {
                             "Pick a clear photo of yourself to try this on"
                         },
@@ -817,7 +842,7 @@ private fun VirtualTryOnSection(
                 }
 
                 TextButton(onClick = onChangePersonPhotoClick) {
-                    Text(if (referencePersonUri != null) "Change" else "Choose")
+                    Text(if (!referencePersonUri.isNullOrBlank()) "Change" else "Choose")
                 }
             }
 
@@ -841,7 +866,7 @@ private fun VirtualTryOnSection(
                         color = MaterialTheme.colorScheme.onSecondary
                     )
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text("Styling your try-on…")
+                    Text("Fitting garment in Cloud Studio…")
                 } else {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
@@ -850,19 +875,15 @@ private fun VirtualTryOnSection(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Try it on me",
+                        text = "Try it on me ✨",
                         fontWeight = FontWeight.SemiBold
                     )
                 }
             }
 
-            // Loading state explanation
+            // Smooth pulsing loading status while generating Try-On
             AnimatedVisibility(visible = isGenerating) {
-                Text(
-                    text = "Creating a realistic preview with your photo and this item…",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                TryOnGeneratingPulseBanner()
             }
 
             // Generated Result or Blaze Upgrade / Error Card
@@ -920,58 +941,121 @@ private fun VirtualTryOnSection(
                         )
                     }
 
-                    FilledTonalButton(
-                        onClick = {
-                            if (isSavingLook || savedLookToGallery) return@FilledTonalButton
-                            scope.launch {
-                                isSavingLook = true
-                                saveLookError = null
-                                val saved = withContext(Dispatchers.IO) {
-                                    saveTryOnBitmapToGallery(context, generatedBitmap)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = {
+                                if (isSavingLook || savedLookToGallery) return@FilledTonalButton
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                scope.launch {
+                                    isSavingLook = true
+                                    saveLookError = null
+                                    val saved = withContext(Dispatchers.IO) {
+                                        saveTryOnBitmapToGallery(context, generatedBitmap)
+                                    }
+                                    isSavingLook = false
+                                    if (saved) {
+                                        savedLookToGallery = true
+                                    } else {
+                                        saveLookError = "Could not save look to Gallery. Please try again."
+                                    }
                                 }
-                                isSavingLook = false
-                                if (saved) {
-                                    savedLookToGallery = true
-                                } else {
-                                    saveLookError = "Could not save look to Gallery. Please try again."
+                            },
+                            enabled = !isSavingLook && !savedLookToGallery,
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            when {
+                                isSavingLook -> {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Saving…")
+                                }
+                                savedLookToGallery -> {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Saved ✓",
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                }
+                                else -> {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Download,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Save Look",
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
                                 }
                             }
-                        },
-                        enabled = !isSavingLook && !savedLookToGallery,
-                        shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        when {
-                            isSavingLook -> {
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                if (isSharingLook) return@OutlinedButton
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                scope.launch {
+                                    isSharingLook = true
+                                    saveLookError = null
+                                    val shareUri = withContext(Dispatchers.IO) {
+                                        writeTryOnShareFile(context, generatedBitmap)
+                                    }
+                                    isSharingLook = false
+                                    if (shareUri != null) {
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "image/png"
+                                            putExtra(Intent.EXTRA_STREAM, shareUri)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent.createChooser(shareIntent, "Share Look")
+                                            )
+                                        }.onFailure {
+                                            saveLookError = "No app available to share this image."
+                                        }
+                                    } else {
+                                        saveLookError = "Could not prepare look for sharing."
+                                    }
+                                }
+                            },
+                            enabled = !isSharingLook,
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (isSharingLook) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(16.dp),
                                     strokeWidth = 2.dp
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Saving…")
-                            }
-                            savedLookToGallery -> {
+                                Text("Preparing…")
+                            } else {
                                 Icon(
-                                    imageVector = Icons.Rounded.Check,
+                                    imageVector = Icons.Rounded.Share,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Saved to Gallery ✓",
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            else -> {
-                                Icon(
-                                    imageVector = Icons.Rounded.Download,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Save Look",
-                                    fontWeight = FontWeight.SemiBold
+                                    text = "Share Look",
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -1019,6 +1103,52 @@ private fun VirtualTryOnSection(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TryOnGeneratingPulseBanner() {
+    val infiniteTransition = rememberInfiniteTransition(label = "tryon_generating_pulse")
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "tryon_generating_alpha"
+    )
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 11.dp)
+                .graphicsLayer { alpha = pulseAlpha },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = "Fitting garment in Cloud Studio…",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
         }
     }
 }
@@ -1147,4 +1277,21 @@ private fun saveTryOnBitmapToGallery(
         runCatching { resolver.delete(uri, null, null) }
         false
     }
+}
+
+private fun writeTryOnShareFile(
+    context: Context,
+    bitmap: Bitmap
+): Uri? {
+    return runCatching {
+        val shareFile = File(context.cacheDir, "tryon_share.png")
+        FileOutputStream(shareFile).use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            shareFile
+        )
+    }.getOrNull()
 }
