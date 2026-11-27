@@ -67,6 +67,7 @@ class RecallUiTest {
         }
 
         composeRule.onNodeWithText("Ask or search photos…").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Voice search").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Snap an item").assertIsDisplayed()
 
         val removedSuggestedPrompts = listOf(
@@ -144,8 +145,9 @@ class RecallUiTest {
         }
         composeRule.onNodeWithText("$348.00").performClick()
 
-        // PhotoViewerDialog should open with the bottom AI summary banner
+        // PhotoViewerOverlay should open with counter pill and bottom AI summary banner
         composeRule.onNodeWithContentDescription("Close photo viewer").assertIsDisplayed()
+        composeRule.onNodeWithText("1 / 1").assertIsDisplayed()
         composeRule.onNodeWithText(orderEntity.summary).assertIsDisplayed()
         composeRule.onNodeWithText("Details").assertIsDisplayed()
 

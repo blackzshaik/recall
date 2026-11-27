@@ -1,6 +1,19 @@
 package com.recall.app.feature.recall
 
+import android.app.Activity
+import android.content.Intent
 import android.net.Uri
+import android.speech.RecognizerIntent
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +47,7 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -59,6 +73,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +84,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -113,11 +129,75 @@ fun RecallScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current
+    val context = LocalContext.current
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    val voiceSearchLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spoken.isNullOrEmpty()) {
+                keyboardController?.hide()
+                viewModel.onQueryChange(spoken)
+                viewModel.askRecall(spoken)
+            }
+        }
+    }
+
+    val launchVoiceSearch: () -> Unit = {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+            )
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Ask Recall…")
+        }
+        runCatching {
+            voiceSearchLauncher.launch(intent)
+        }.onFailure {
+            Toast.makeText(
+                context,
+                "Voice input unavailable on this device",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    val activePhoto = uiState.selectedPhoto
+    var lastViewedPhoto by remember { mutableStateOf<IndexedPhoto?>(null) }
+    if (activePhoto != null) {
+        lastViewedPhoto = activePhoto
+    }
+    var showDetailSheet by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(activePhoto == null) {
+        if (activePhoto == null) {
+            showDetailSheet = false
+        }
+    }
+
+    val viewerPhotos = remember(uiState.photos, lastViewedPhoto) {
+        val current = lastViewedPhoto
+        when {
+            current == null -> uiState.photos
+            uiState.photos.any { it.mediaStoreId == current.mediaStoreId } -> uiState.photos
+            else -> listOf(current) + uiState.photos
+        }
+    }
+
+    BackHandler(enabled = activePhoto != null && !showDetailSheet) {
+        showDetailSheet = false
+        viewModel.selectPhoto(null)
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -184,6 +264,7 @@ fun RecallScreen(
                 isAskingAi = uiState.isAskingAi,
                 onQueryChange = viewModel::onQueryChange,
                 onClear = viewModel::clearQuery,
+                onVoiceSearch = launchVoiceSearch,
                 onAsk = {
                     keyboardController?.hide()
                     viewModel.askRecall()
@@ -340,25 +421,52 @@ fun RecallScreen(
                 }
             }
         }
-    }
+        }
 
-    // Full-Screen Zoomable Photo Viewer <-> Detail Modal Bottom Sheet (mutually exclusive windows)
-    uiState.selectedPhoto?.let { selected ->
-        var showDetailSheet by rememberSaveable(selected.mediaStoreId) { mutableStateOf(false) }
+        // Full-Screen In-Window Zoomable & Swipeable Photo Viewer Overlay
+        AnimatedVisibility(
+            visible = activePhoto != null,
+            enter = fadeIn(tween(220)) + scaleIn(
+                initialScale = 0.92f,
+                animationSpec = tween(240)
+            ),
+            exit = fadeOut(tween(180)) + scaleOut(
+                targetScale = 0.94f,
+                animationSpec = tween(180)
+            ),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            val displayPhoto = activePhoto ?: lastViewedPhoto
+            if (displayPhoto != null && viewerPhotos.isNotEmpty()) {
+                PhotoViewerOverlay(
+                    photos = viewerPhotos,
+                    initialPhotoId = displayPhoto.mediaStoreId,
+                    onActivePhotoChanged = { updatedPhoto ->
+                        if (uiState.selectedPhoto != null &&
+                            uiState.selectedPhoto?.mediaStoreId != updatedPhoto.mediaStoreId
+                        ) {
+                            viewModel.selectPhoto(updatedPhoto)
+                        }
+                    },
+                    onDismiss = {
+                        showDetailSheet = false
+                        viewModel.selectPhoto(null)
+                    },
+                    onOpenDetails = { photo ->
+                        if (uiState.selectedPhoto?.mediaStoreId != photo.mediaStoreId) {
+                            viewModel.selectPhoto(photo)
+                        }
+                        showDetailSheet = true
+                    }
+                )
+            }
+        }
 
-        if (showDetailSheet) {
+        // Detail Modal Bottom Sheet mounted right on top of PhotoViewerOverlay
+        if (showDetailSheet && activePhoto != null) {
             PhotoDetailSheet(
-                photo = selected,
+                photo = activePhoto,
                 onDismiss = { showDetailSheet = false }
-            )
-        } else {
-            PhotoViewerDialog(
-                photo = selected,
-                onDismiss = {
-                    showDetailSheet = false
-                    viewModel.selectPhoto(null)
-                },
-                onOpenDetails = { showDetailSheet = true }
             )
         }
     }
@@ -370,6 +478,7 @@ private fun BottomAskAndSnapBar(
     isAskingAi: Boolean,
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit,
+    onVoiceSearch: () -> Unit,
     onAsk: () -> Unit,
     onOpenSnap: () -> Unit
 ) {
@@ -428,6 +537,20 @@ private fun BottomAskAndSnapBar(
                                         imageVector = Icons.Rounded.Close,
                                         contentDescription = "Clear",
                                         modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+
+                            if (!isAskingAi) {
+                                IconButton(
+                                    onClick = onVoiceSearch,
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Mic,
+                                        contentDescription = "Voice search",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
